@@ -21,6 +21,7 @@ import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.customcontrols.ControlData;
 import net.kdt.pojavlaunch.customcontrols.ControlLayout;
 import net.kdt.pojavlaunch.customcontrols.handleview.EditControlSideDialog;
+import net.kdt.pojavlaunch.customcontrols.theme.McTheme;
 
 import org.lwjgl.glfw.CallbackBridge;
 
@@ -111,6 +112,10 @@ public interface ControlInterface extends View.OnLongClickListener, GrabListener
      * Apply the background according to properties
      */
     default void setBackground() {
+        if (McTheme.ENABLED) {
+            McTheme.applyButton(getControlView(), getProperties(), this instanceof ControlDrawer);
+            return;
+        }
         GradientDrawable gd = getControlView().getBackground() instanceof GradientDrawable
                 ? (GradientDrawable) getControlView().getBackground()
                 : new GradientDrawable();

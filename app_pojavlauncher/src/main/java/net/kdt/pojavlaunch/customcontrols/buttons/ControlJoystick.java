@@ -20,6 +20,7 @@ import net.kdt.pojavlaunch.customcontrols.ControlJoystickData;
 import net.kdt.pojavlaunch.customcontrols.ControlLayout;
 import net.kdt.pojavlaunch.customcontrols.gamepad.GamepadJoystick;
 import net.kdt.pojavlaunch.customcontrols.handleview.EditControlSideDialog;
+import net.kdt.pojavlaunch.customcontrols.theme.McTheme;
 
 import org.lwjgl.glfw.CallbackBridge;
 
@@ -112,6 +113,12 @@ public class ControlJoystick extends JoystickView implements ControlInterface {
 
     @Override
     public void setBackground() {
+        if (McTheme.ENABLED) {
+            setBorderWidth(0);
+            setBackgroundColor(0x00000000);
+            McTheme.applyJoystick(this);
+            return;
+        }
         setBorderWidth((int) Tools.dpToPx(getProperties().strokeWidth * (getControlLayoutParent().getLayoutScale()/100f)));
         setBorderColor(getProperties().strokeColor);
         setBackgroundColor(getProperties().bgColor);

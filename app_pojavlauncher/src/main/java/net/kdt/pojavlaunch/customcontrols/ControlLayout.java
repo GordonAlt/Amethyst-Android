@@ -33,6 +33,7 @@ import net.kdt.pojavlaunch.customcontrols.buttons.ControlJoystick;
 import net.kdt.pojavlaunch.customcontrols.buttons.ControlSubButton;
 import net.kdt.pojavlaunch.customcontrols.handleview.ActionRow;
 import net.kdt.pojavlaunch.customcontrols.handleview.ControlHandleView;
+import net.kdt.pojavlaunch.customcontrols.theme.McTheme;
 import net.kdt.pojavlaunch.customcontrols.handleview.EditControlSideDialog;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
 
@@ -137,7 +138,7 @@ public class ControlLayout extends FrameLayout {
 		final ControlButton view = new ControlButton(this, controlButton);
 
 		if (!mModifiable) {
-			view.setAlpha(view.getProperties().opacity);
+			view.setAlpha(McTheme.alpha(view.getProperties().opacity));
 			view.setFocusable(false);
 			view.setFocusableInTouchMode(false);
 		}
@@ -161,7 +162,7 @@ public class ControlLayout extends FrameLayout {
 		final ControlDrawer view = new ControlDrawer(this,drawerData == null ? mLayout.mDrawerDataList.get(mLayout.mDrawerDataList.size()-1) : drawerData);
 
 		if (!mModifiable) {
-			view.setAlpha(view.getProperties().opacity);
+			view.setAlpha(McTheme.alpha(view.getProperties().opacity));
 			view.setFocusable(false);
 			view.setFocusableInTouchMode(false);
 		}
@@ -186,7 +187,7 @@ public class ControlLayout extends FrameLayout {
 		final ControlSubButton view = new ControlSubButton(this, controlButton, drawer);
 
 		if (!mModifiable) {
-			view.setAlpha(view.getProperties().opacity);
+			view.setAlpha(McTheme.alpha(view.getProperties().opacity));
 			view.setFocusable(false);
 			view.setFocusableInTouchMode(false);
 		}else{
@@ -210,7 +211,7 @@ public class ControlLayout extends FrameLayout {
 		ControlJoystick view = new ControlJoystick(this, data);
 
 		if (!mModifiable) {
-			view.setAlpha(view.getProperties().opacity);
+			view.setAlpha(McTheme.alpha(view.getProperties().opacity));
 			view.setFocusable(false);
 			view.setFocusableInTouchMode(false);
 		}
