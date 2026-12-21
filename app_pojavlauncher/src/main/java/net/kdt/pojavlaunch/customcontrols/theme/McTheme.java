@@ -22,6 +22,11 @@ public final class McTheme {
 
     /** Icon for this button, or null when it should keep showing its text. */
     static String[] iconFor(ControlData d, boolean isDrawer) {
+        if (d.icon != null && !d.icon.isEmpty()) {
+            if (McIcons.NONE.equals(d.icon)) return null;          // user wants the text label
+            String[] chosen = McIcons.byId(d.icon);
+            if (chosen != null) return chosen;                      // unknown id falls back to automatic
+        }
         String name = d.name == null ? "" : d.name;
         int nl = name.indexOf('\n');
         String first = nl >= 0 ? name.substring(0, nl) : name;
@@ -34,6 +39,14 @@ public final class McTheme {
         String name = d.name == null ? "" : d.name;
         if (!ENABLED) return name;
         return iconFor(d, isDrawer) != null ? "" : name;
+    }
+
+    /** Text for the "Icon" button in the button editor. */
+    public static String iconButtonLabel(ControlData d) {
+        if (d.icon == null || d.icon.isEmpty()) return "Icon: Auto";
+        if (McIcons.NONE.equals(d.icon)) return "Icon: None (text label)";
+        String label = McIcons.labelOf(d.icon);
+        return label != null ? "Icon: " + label : "Icon: Auto";
     }
 
     public static void styleText(TextView tv) {

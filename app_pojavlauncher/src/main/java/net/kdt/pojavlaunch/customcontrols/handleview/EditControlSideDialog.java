@@ -30,6 +30,8 @@ import net.kdt.pojavlaunch.customcontrols.ControlDrawerData;
 import net.kdt.pojavlaunch.customcontrols.ControlJoystickData;
 import net.kdt.pojavlaunch.customcontrols.buttons.ControlDrawer;
 import net.kdt.pojavlaunch.customcontrols.buttons.ControlInterface;
+import net.kdt.pojavlaunch.customcontrols.theme.McIconPicker;
+import net.kdt.pojavlaunch.customcontrols.theme.McTheme;
 import net.kdt.pojavlaunch.utils.interfaces.SimpleItemSelectedListener;
 import net.kdt.pojavlaunch.utils.interfaces.SimpleSeekBarListener;
 import net.kdt.pojavlaunch.utils.interfaces.SimpleTextWatcher;
@@ -60,6 +62,7 @@ public class EditControlSideDialog extends SideDialogView {
         }
     };
     private EditText mNameEditText, mWidthEditText, mHeightEditText;
+    private TextView mIconButton;
     @SuppressLint("UseSwitchCompatOrMaterialCode")
     private Switch mToggleSwitch, mPassthroughSwitch, mSwipeableSwitch, mForwardLockSwitch, mAbsoluteTrackingSwitch;
     private Spinner mOrientationSpinner;
@@ -160,6 +163,8 @@ public class EditControlSideDialog extends SideDialogView {
         mAbsoluteTrackingSwitch.setVisibility(GONE);
 
         mNameEditText.setText(data.name);
+        mIconButton.setVisibility(VISIBLE);
+        mIconButton.setText(McTheme.iconButtonLabel(data));
         mWidthEditText.setText(String.valueOf(data.getWidth()));
         mHeightEditText.setText(String.valueOf(data.getHeight()));
 
@@ -224,6 +229,7 @@ public class EditControlSideDialog extends SideDialogView {
 
         mNameTextView.setVisibility(GONE);
         mNameEditText.setVisibility(GONE);
+        mIconButton.setVisibility(GONE);
 
         mCornerRadiusTextView.setVisibility(GONE);
         mCornerRadiusSeekbar.setVisibility(GONE);
@@ -292,6 +298,7 @@ public class EditControlSideDialog extends SideDialogView {
 
     private void bindLayout() {
         mNameEditText = mDialogContent.findViewById(R.id.editName_editText);
+        mIconButton = mDialogContent.findViewById(R.id.editIcon_button);
         mWidthEditText = mDialogContent.findViewById(R.id.editSize_editTextX);
         mHeightEditText = mDialogContent.findViewById(R.id.editSize_editTextY);
         mToggleSwitch = mDialogContent.findViewById(R.id.checkboxToggle);
@@ -335,6 +342,18 @@ public class EditControlSideDialog extends SideDialogView {
      * @noinspection SuspiciousNameCombination
      */
     private void setupRealTimeListeners() {
+        mIconButton.setOnClickListener(v -> {
+            if (mCurrentlyEditedButton == null) return;
+            final ControlData props = mCurrentlyEditedButton.getProperties();
+            McIconPicker.show(v.getContext(), props.icon, iconId -> {
+                props.icon = iconId;
+                mCurrentlyEditedButton.setProperties(props, false);
+                mCurrentlyEditedButton.setBackground();
+                mIconButton.setText(McTheme.iconButtonLabel(props));
+                mCurrentlyEditedButton.getControlLayoutParent().setModified(true);
+            });
+        });
+
         mNameEditText.addTextChangedListener((SimpleTextWatcher) s -> {
             if (internalChanges) return;
 

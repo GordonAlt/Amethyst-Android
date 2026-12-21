@@ -37,6 +37,18 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/editName_textView" />
 
+    <!-- ICON PICKER -->
+    <Button
+        android:id="@+id/editIcon_button"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:text="Icon: Auto"
+        android:textAllCaps="false"
+
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/editName_editText" />
+
     <!--  SIZE SECTION -->
     <TextView
         android:id="@+id/editSize_textView"
@@ -47,7 +59,7 @@
         android:text="@string/customctrl_size"
 
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/editName_editText"
+        app:layout_constraintTop_toBottomOf="@id/editIcon_button"
         tools:visibility="visible" />
 
     <EditText

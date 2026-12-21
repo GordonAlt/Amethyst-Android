@@ -58,6 +58,8 @@ public class ControlData {
     public String dynamicX, dynamicY;
     public boolean isToggle, passThruEnabled;
     public String name;
+    /** Built-in icon id chosen in the editor. null = automatic, "none" = show the text label. */
+    public String icon;
     public int[] keycodes;      //Should store up to 4 keys
     public float opacity;       //Alpha value from 0 to 1;
     public int bgColor;
@@ -153,6 +155,7 @@ public class ControlData {
                 controlData.isSwipeable,
                 controlData.passThruEnabled
         );
+        this.icon = controlData.icon;
     }
 
     public static ControlData[] getSpecialButtons() {
