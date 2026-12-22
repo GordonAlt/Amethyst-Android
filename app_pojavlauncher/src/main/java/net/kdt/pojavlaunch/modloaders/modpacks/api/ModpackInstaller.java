@@ -12,6 +12,7 @@ import net.kdt.pojavlaunch.modloaders.modpacks.models.ModDetail;
 import net.kdt.pojavlaunch.progresskeeper.DownloaderProgressWrapper;
 import net.kdt.pojavlaunch.utils.DownloadUtils;
 import net.kdt.pojavlaunch.utils.ZipUtils;
+import net.kdt.pojavlaunch.modmanager.ModpackSource;
 import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
 import net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile;
 
@@ -75,6 +76,11 @@ public class ModpackInstaller {
 
         LauncherProfiles.mainProfileJson.profiles.put(modpackName, profile);
         LauncherProfiles.write();
+
+        // Remember where this pack came from so the mod manager can look for updates later
+        ModpackSource.write(new File(Tools.DIR_GAME_HOME, "custom_instances/" + modpackName), modDetail.apiSource, modDetail.id,
+                modDetail.versionIds != null && selectedVersion < modDetail.versionIds.length ? modDetail.versionIds[selectedVersion] : null,
+                modDetail.versionNames[selectedVersion], modDetail.title, null);
 
         return modLoaderInfo;
     }
@@ -163,6 +169,9 @@ public class ModpackInstaller {
             profile.lastVersionId = modLoaderInfo.getVersionId();
         LauncherProfiles.mainProfileJson.profiles.put(profileFolderName, profile);
         LauncherProfiles.write();
+
+        ModpackSource.write(new File(Tools.DIR_GAME_HOME, "custom_instances/" + profileFolderName), apiSource, null, null,
+                modpackVersion, modpackName, hash);
 
         return modLoaderInfo;
 }
