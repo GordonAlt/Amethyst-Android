@@ -372,7 +372,6 @@
     <string name="preference_renderer_mobileglues_settings">הגדרות רינדור MobileGlues</string>
     <string name="mg_renderer_glsl_cache">גודל מטמון GLSL מקסימלי</string>
     <string name="mg_renderer_angle">השתמש ב-ANGLE כדריבר</string>
-    <string name="mg_renderer_multidraw">מצב אמולציה multidraw</string>
     <string name="mg_renderer_title_errorSetting">סינון שגיאות</string>
     <string name="preference_experimental_title">דברים ניסיוניים</string>
     <string name="mg_renderer_title_gl43exts">פרסום הרחבות ניסיוניות של OpenGL 4.3</string>

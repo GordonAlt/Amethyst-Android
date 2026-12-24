@@ -391,7 +391,6 @@
     <string name="preference_renderer_mobileglues_settings">MobileGlues Ișleyici Seçenekleri</string>
     <string name="mg_renderer_glsl_cache">Maks GLSL önbellek boyutu</string>
     <string name="mg_renderer_angle">Sürücü olarak ANGLE\'ı kullan</string>
-    <string name="mg_renderer_multidraw">Multidraw emulasyon modu</string>
     <string name="mg_renderer_title_errorSetting">Hata filtreleme</string>
     <string name="mg_renderer_title_timerQueryExt">GPU kullanımını F3 menüsünde devre dışı bırak</string>
     <string name="mg_renderer_summary_timerQueryExt">Bazı Mali Cihazlarda F3 menüsü açıldığında oluşan rastgele crash hatalarını düzeltir</string>
@@ -403,8 +402,6 @@
     <string name="mg_renderer_summary_gl43exts">Mod çökmelerine yardımcı olabilir. Ihtiyaç yoksa devre dışı bırakın, çökmelere sebep olabilir.</string>
     <string name="mg_renderer_title_computeShaderext">Deneysel Compute Shader uzantısını destekliyormuş gibi göster</string>
     <string name="mg_renderer_summary_computeShaderext">Shader paketi bozulmalarına yardımcı olabilir. Ihtiyaç yoksa devre dışı bırakın, çökmelere sebep olabilir.</string>
-    <string name="mg_renderer_title_multidrawCompute">Hesaplama ile Çoklu Çizim Taklidi Kullan</string>
-    <string name="mg_renderer_summary_multidrawCompute">Çoklu çizim emülasyonu için hesaplama shader’larını kullanır</string>
     <string name="app_short_name">AmythestPro</string>
     <string name="demo_versions_supported">Sadece Vanilla 1.3.1 ve üzeri sürümler deneme hesaplarında desteklenmektedir</string>
     <string name="demo_unsupported">Deneme Profili desteklenmemektedir</string>

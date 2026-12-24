@@ -391,7 +391,6 @@
     <string name="preference_renderer_mobileglues_settings">Nastavení vykreslování MobileGlues</string>
     <string name="mg_renderer_glsl_cache">Maximální mezipamět GLSL</string>
     <string name="mg_renderer_angle">Použít ANGLE jako ovladač</string>
-    <string name="mg_renderer_multidraw">Režim vícenásobné emulace</string>
     <string name="mg_renderer_title_errorSetting">Chyba filtrování</string>
     <string name="mg_renderer_title_timerQueryExt">Zakázat využití GPU v nabídce F3</string>
     <string name="mg_renderer_summary_timerQueryExt">Opraví náhodné pády při otevření F3 na některých zařízeních Mali</string>
@@ -403,8 +402,6 @@
     <string name="mg_renderer_summary_gl43exts">Může pomoci s pády módu. Zakažte, pokud to není třeba, může samo způsobovat pády.</string>
     <string name="mg_renderer_title_computeShaderext">Inzerovat experimentální rozšíření výpočtů stínů</string>
     <string name="mg_renderer_summary_computeShaderext">Může pomoci s chybami shaderpacků. Zakažte, pokud to není třeba, může samo způsobovat pády.</string>
-    <string name="mg_renderer_title_multidrawCompute">Použít výpočty mnohonásobnou emulace</string>
-    <string name="mg_renderer_summary_multidrawCompute">Používá výpočty stínů pro mnohonásobnou emulaci</string>
     <string name="app_short_name">AmythestPro</string>
     <string name="demo_versions_supported">Na demo účtech jsou podporovány pouze Vanilla verze 1.3.1 a výše</string>
     <string name="demo_unsupported">Demo profil není podporován</string>

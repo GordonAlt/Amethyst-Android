@@ -388,7 +388,6 @@
     <string name="preference_renderer_mobileglues_settings">Настройки отображения MobileGlues</string>
     <string name="mg_renderer_glsl_cache">Максимальный размер кэша GLSL</string>
     <string name="mg_renderer_angle">Использовать ANGLE в качестве драйвера</string>
-    <string name="mg_renderer_multidraw">Режим эмуляции MultiDraw</string>
     <string name="mg_renderer_title_errorSetting">Ошибка фильтрации</string>
     <string name="mg_renderer_title_timerQueryExt">Отключить использование графического процессора в меню F3</string>
     <string name="mg_renderer_summary_timerQueryExt">Исправляет случайные вылеты когда F3 открыто на некоторых устройствах Mali</string>
@@ -400,8 +399,6 @@
     <string name="mg_renderer_summary_gl43exts">Может помочь при сбоях мода. Отключите, если не требуется, может привести к сбоям.</string>
     <string name="mg_renderer_title_computeShaderext">Извещать экспериментальное расширение вычислительного шейдера</string>
     <string name="mg_renderer_summary_computeShaderext">Может помочь при сбоях набора шейдеров. Отключите, если не требуется, может привести к сбоям.</string>
-    <string name="mg_renderer_title_multidrawCompute">Использовать вычислительную эмуляцию MultiDraw</string>
-    <string name="mg_renderer_summary_multidrawCompute">Использует вычислительные шейдеры для эмуляции MultiDraw</string>
     <string name="app_short_name">AmythestPro</string>
     <string name="demo_versions_supported">Только ванильные версии от 1.3.1 поддерживается для демонстрационных учётных записей</string>
     <string name="demo_unsupported">Демо-профиль не поддерживается</string>
