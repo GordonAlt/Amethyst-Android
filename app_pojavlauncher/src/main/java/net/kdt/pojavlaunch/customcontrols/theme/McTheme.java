@@ -61,7 +61,16 @@ public final class McTheme {
         if (dr != cur) v.setBackground(dr);
     }
 
-    public static void applyJoystick(View v) {
-        if (!(v.getBackground() instanceof McJoystickDrawable)) v.setBackground(new McJoystickDrawable());
+    public static void applyJoystick(View v, ControlData d) {
+        Drawable cur = v.getBackground();
+        McJoystickDrawable dr = cur instanceof McJoystickDrawable ? (McJoystickDrawable) cur : new McJoystickDrawable();
+        dr.setLook(d.icon);
+        if (dr != cur) v.setBackground(dr);
+    }
+
+    /** Text for the "Look" button in the joystick editor. */
+    public static String joystickButtonLabel(ControlData d) {
+        String label = McJoystickLooks.labelOf(d.icon);
+        return "Look: " + (label != null ? label : "Bedrock frame (default)");
     }
 }

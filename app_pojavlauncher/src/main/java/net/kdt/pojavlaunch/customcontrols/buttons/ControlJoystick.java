@@ -116,7 +116,7 @@ public class ControlJoystick extends JoystickView implements ControlInterface {
         if (McTheme.ENABLED) {
             setBorderWidth(0);
             setBackgroundColor(0x00000000);
-            McTheme.applyJoystick(this);
+            McTheme.applyJoystick(this, getProperties());
             return;
         }
         setBorderWidth((int) Tools.dpToPx(getProperties().strokeWidth * (getControlLayoutParent().getLayoutScale()/100f)));

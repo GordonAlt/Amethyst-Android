@@ -30,7 +30,9 @@ import net.kdt.pojavlaunch.customcontrols.ControlDrawerData;
 import net.kdt.pojavlaunch.customcontrols.ControlJoystickData;
 import net.kdt.pojavlaunch.customcontrols.buttons.ControlDrawer;
 import net.kdt.pojavlaunch.customcontrols.buttons.ControlInterface;
+import net.kdt.pojavlaunch.customcontrols.buttons.ControlJoystick;
 import net.kdt.pojavlaunch.customcontrols.theme.McIconPicker;
+import net.kdt.pojavlaunch.customcontrols.theme.McJoystickPicker;
 import net.kdt.pojavlaunch.customcontrols.theme.McTheme;
 import net.kdt.pojavlaunch.utils.interfaces.SimpleItemSelectedListener;
 import net.kdt.pojavlaunch.utils.interfaces.SimpleSeekBarListener;
@@ -229,7 +231,8 @@ public class EditControlSideDialog extends SideDialogView {
 
         mNameTextView.setVisibility(GONE);
         mNameEditText.setVisibility(GONE);
-        mIconButton.setVisibility(GONE);
+        mIconButton.setVisibility(VISIBLE);
+        mIconButton.setText(McTheme.joystickButtonLabel(data));
 
         mCornerRadiusTextView.setVisibility(GONE);
         mCornerRadiusSeekbar.setVisibility(GONE);
@@ -345,6 +348,16 @@ public class EditControlSideDialog extends SideDialogView {
         mIconButton.setOnClickListener(v -> {
             if (mCurrentlyEditedButton == null) return;
             final ControlData props = mCurrentlyEditedButton.getProperties();
+            if (mCurrentlyEditedButton instanceof ControlJoystick) {
+                McJoystickPicker.show(v.getContext(), props.icon, lookId -> {
+                    props.icon = lookId;
+                    mCurrentlyEditedButton.setProperties(props, false);
+                    mCurrentlyEditedButton.setBackground();
+                    mIconButton.setText(McTheme.joystickButtonLabel(props));
+                    mCurrentlyEditedButton.getControlLayoutParent().setModified(true);
+                });
+                return;
+            }
             McIconPicker.show(v.getContext(), props.icon, iconId -> {
                 props.icon = iconId;
                 mCurrentlyEditedButton.setProperties(props, false);
