@@ -33,6 +33,7 @@ import net.kdt.pojavlaunch.multirt.MultiRTUtils;
 import net.kdt.pojavlaunch.multirt.Runtime;
 import net.kdt.pojavlaunch.plugins.FFmpegPlugin;
 import net.kdt.pojavlaunch.prefs.*;
+import net.kdt.pojavlaunch.turbo.TurboEngine;
 import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
 
 import org.lwjgl.glfw.*;
@@ -335,6 +336,9 @@ public class JREUtils {
     public static void launchJavaVM(final AppCompatActivity activity, final Runtime runtime, File gameDirectory, final List<String> JVMArgs, final String userArgsString) throws Throwable {
         String runtimeHome = MultiRTUtils.getRuntimeHome(runtime.name).getAbsolutePath();
 
+        // Turbo: start warming the file cache (JRE + mods) while the rest of the launch is being prepared
+        TurboEngine.prewarm(gameDirectory, runtimeHome);
+
         JREUtils.relocateLibPath(runtime, runtimeHome);
 
         setJavaEnvironment(activity, runtimeHome);
@@ -370,9 +374,14 @@ public class JREUtils {
         // Overridden by us to specify the exact number of cores that the android system has
         purgeArg(userArgs, "-XX:ActiveProcessorCount");
 
+        // Turbo: size the heap for this modpack and tune the JVM (skipped for installers and with -Dturbo=off)
+        final boolean turboOn = gameDirectory != null && TurboEngine.enabled(activity, userArgsString);
+        final int heapMb = TurboEngine.heapMb(activity, LauncherPreferences.DEFAULT_PREF, gameDirectory, LauncherPreferences.PREF_RAM_ALLOCATION, userArgsString);
+        final List<String> turboFlags = TurboEngine.jvmFlags(activity, gameDirectory, runtime.javaVersion, userArgsString);
+
         //Add automatically generated args
-        userArgs.add("-Xms" + LauncherPreferences.PREF_RAM_ALLOCATION + "M");
-        userArgs.add("-Xmx" + LauncherPreferences.PREF_RAM_ALLOCATION + "M");
+        userArgs.add("-Xms" + heapMb + "M");
+        userArgs.add("-Xmx" + heapMb + "M");
         if(LOCAL_RENDERER != null) userArgs.add("-Dorg.lwjgl.opengl.libname=" + graphicsLib);
 
         // Force LWJGL to use the Freetype library intended for it, instead of using the one
@@ -407,17 +416,22 @@ public class JREUtils {
         }
 
         userArgs.addAll(JVMArgs);
-        activity.runOnUiThread(() -> Toast.makeText(activity, activity.getString(R.string.autoram_info_msg,LauncherPreferences.PREF_RAM_ALLOCATION), Toast.LENGTH_SHORT).show());
+        activity.runOnUiThread(() -> Toast.makeText(activity, activity.getString(R.string.autoram_info_msg,heapMb), Toast.LENGTH_SHORT).show());
         System.out.println(JVMArgs);
 
         initJavaRuntime(runtimeHome);
         JREUtils.setupExitMethod(activity.getApplication());
         JREUtils.initializeHooks();
         chdir(gameDirectory == null ? Tools.DIR_GAME_NEW : gameDirectory.getAbsolutePath());
+        userArgs.addAll(0, turboFlags); // before the user's own arguments, so anything the user sets still wins
         userArgs.add(0,"java"); //argv[0] is the program name according to C standard.
+
+        TurboEngine.onLaunch(activity, gameDirectory, runtime.javaVersion, heapMb, turboOn, turboFlags);
+        TurboEngine.boostCurrentThread(); // JVM threads (game, GC, JIT) inherit this priority
 
         final int exitCode = VMLauncher.launchJVM(userArgs.toArray(new String[0]));
         Logger.appendToLog("Java Exit code: " + exitCode);
+        TurboEngine.onGameExit(activity, exitCode, false);
         if (exitCode != 0) {
             LifecycleAwareAlertDialog.DialogCreator dialogCreator = (dialog, builder)->
                     builder.setMessage(activity.getString(R.string.mcn_exit_title, exitCode))

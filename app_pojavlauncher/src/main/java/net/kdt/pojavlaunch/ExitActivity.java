@@ -12,6 +12,8 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
+import net.kdt.pojavlaunch.turbo.TurboEngine;
+
 @Keep
 public class ExitActivity extends AppCompatActivity {
 
@@ -26,6 +28,7 @@ public class ExitActivity extends AppCompatActivity {
             code = extras.getInt("code",-1);
             isSignal = extras.getBoolean("isSignal", false);
         }
+        TurboEngine.onGameExit(this, code, isSignal); // lets Turbo back off if a tuned launch crashed early
 
         int message = isSignal ? R.string.mcn_signal_title : R.string.mcn_exit_title;
 
