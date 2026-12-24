@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- App name part -->
-    <string name="app_name" translatable="false">Amethyst</string>
+    <string name="app_name" translatable="false">AmythestPro</string>
 
     <!-- Action bar part -->
 
@@ -455,7 +455,7 @@
     <string name="mg_renderer_summary_gl43exts">May help with mod crashes. Disable if not needed, can cause crashes.</string>
     <string name="mg_renderer_title_computeShaderext">Advertise Experimental Compute Shader extension</string>
     <string name="mg_renderer_summary_computeShaderext">May help with shaderpack glitches. Disable if not needed, can cause crashes.</string>
-    <string name="app_short_name" translatable="false">Amethyst</string>
+    <string name="app_short_name" translatable="false">AmythestPro</string>
     <string name="demo_versions_supported">Only Vanilla 1.3.1 and above are supported on demo accounts</string>
     <string name="demo_unsupported">Demo Profile not supported</string>
     <string name="change_account">Please change accounts to use this function</string>
@@ -516,5 +516,72 @@
     <string name="import_modpack_copy">Copying modpack file to cache… (%s MB/ %s MB)</string>
     <string name="angelica_found_sfpew_notice">Angelica mod found, Simple FPE Wrapper not needed</string>
     <string name="use_angle_checkbox">Use ANGLE (might help FPS)</string>
+
+    <!-- Mod menu and modpack updater -->
+    <string name="global_back">Back</string>
+    <string name="global_cancel">Cancel</string>
+    <string name="global_close">Close</string>
+    <string name="mods_menu_title">Mods &amp; Modpacks</string>
+    <string name="mods_button">Mods &amp; pack updates</string>
+    <string name="mods_pack_title">Modpack update</string>
+    <string name="mods_pack_check_button">Check for updates</string>
+    <string name="mods_pack_update_button">Update pack</string>
+    <string name="mods_pack_no_source">This modpack has no update source, so it cannot be checked for updates. Imported or manually created instances work this way.</string>
+    <string name="mods_pack_check_hint">Tap "Check for updates" to look for a newer version of this modpack.</string>
+    <string name="mods_pack_checking">Checking the modpack source…</string>
+    <string name="mods_pack_check_failed">Could not check the modpack: %1$s</string>
+    <string name="mods_pack_update_available">Update available: %1$s → %2$s</string>
+    <string name="mods_pack_up_to_date">This modpack is up to date (%1$s).</string>
+    <string name="mods_pack_update_prompt_title">Modpack update available</string>
+    <string name="mods_pack_update_prompt_body">%1$s\n\nInstalled: %2$s\nNew version: %3$s\n\nPack mods and overrides will be updated. Saves, options and your own files stay untouched.</string>
+    <string name="mods_pack_applying">Updating modpack…</string>
+    <string name="mods_pack_updated">Modpack updated to %1$s.</string>
+    <string name="mods_pack_update_failed_title">Modpack update failed</string>
+    <string name="mods_pack_update_failed">Modpack update failed: %1$s</string>
+    <string name="mods_empty_folder">No mods folder was found for this instance.</string>
+    <string name="mods_empty_none">No mods are installed in this instance yet.</string>
+    <string name="mods_broken_label">Broken file</string>
+    <string name="mods_disabled_label">Disabled</string>
+    <string name="mods_toggle_description">Enable or disable %1$s</string>
+    <string name="mods_toggle_switch">Enable or disable mod</string>
+    <string name="mods_update_button_description">Check this mod for updates</string>
+    <string name="mods_more_button_description">Open mod details</string>
+    <string name="mods_action_failed_title">Action failed</string>
+    <string name="mods_toggle_failed">Could not rename the mod file. Check storage access.</string>
+    <string name="mods_update_check_failed">Could not check for updates: %1$s</string>
+    <string name="mods_up_to_date">This mod is already up to date (%1$s).</string>
+    <string name="mods_no_compatible">No newer version was found for %1$s on %2$s.</string>
+    <string name="mods_no_update_source">This mod has no update source. Only mods published on Modrinth can be updated automatically.</string>
+    <string name="mods_update_available_title">Mod update available</string>
+    <string name="mods_update_available_body">%1$s\n\nInstalled: %2$s\nNew version: %3$s\n\nThe new mod file replaces the old file. Its enabled or disabled state is kept.</string>
+    <string name="mods_update_now">Update mod</string>
+    <string name="mods_downloading">Downloading mod…</string>
+    <string name="mods_downloading_percent">Downloading mod… %1$d%%</string>
+    <string name="mods_update_done">Mod updated</string>
+    <string name="mods_update_failed">Update failed: %1$s</string>
+    <string name="mods_delete_title">Delete mod?</string>
+    <string name="mods_delete_body">Delete %1$s?\n\nFile: %2$s\nThis cannot be undone.</string>
+    <string name="mods_delete_done">Mod deleted</string>
+    <string name="mods_delete_failed">Could not delete the mod file.</string>
+    <string name="mods_enable">Enable</string>
+    <string name="mods_disable">Disable</string>
+
+    <!-- Control editor extras -->
+    <string name="customctrl_theme_on">Minecraft theme: On</string>
+    <string name="customctrl_theme_off">Minecraft theme: Off</string>
+    <string name="customctrl_theme_enabled">Minecraft control theme enabled</string>
+    <string name="customctrl_theme_disabled">Minecraft control theme disabled</string>
+    <string name="customctrl_preset_save">Save layout as preset</string>
+    <string name="customctrl_preset_load">Load layout preset</string>
+    <string name="customctrl_preset_saved">Preset saved: %1$s</string>
+    <string name="customctrl_preset_loaded">Loaded preset: %1$s</string>
+    <string name="customctrl_preset_none">No saved layout presets yet</string>
+    <string name="customctrl_apply_profile">Use this layout for the current profile</string>
+    <string name="customctrl_applied_profile">Layout assigned to the current profile</string>
+    <string name="customctrl_apply_profile_failed">No selected profile to assign this layout to</string>
+    <string name="customctrl_reset_default">Reset to default layout</string>
+    <string name="customctrl_reset_done">Default layout restored</string>
+    <string name="customctrl_spacing">Button spacing</string>
+    <string name="customctrl_spacing_value">Space between snapped buttons: %1$d dp</string>
 
 </resources>

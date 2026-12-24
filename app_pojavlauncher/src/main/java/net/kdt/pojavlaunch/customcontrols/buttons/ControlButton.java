@@ -23,6 +23,7 @@ import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.customcontrols.ControlData;
 import net.kdt.pojavlaunch.customcontrols.ControlLayout;
+import net.kdt.pojavlaunch.customcontrols.ControlTheme;
 import net.kdt.pojavlaunch.customcontrols.handleview.EditControlSideDialog;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
 
@@ -39,6 +40,7 @@ public class ControlButton extends TextView implements ControlInterface {
 
     protected boolean mIsToggled = false;
     protected boolean mIsPointerOutOfBounds = false;
+    private int mActivePointerId = MotionEvent.INVALID_POINTER_ID;
 
     public ControlButton(ControlLayout layout, ControlData properties) {
         super(layout.getContext());
@@ -82,10 +84,21 @@ public class ControlButton extends TextView implements ControlInterface {
         }
 
         setText(properties.name);
+        setContentDescription(properties.name);
+        if (ControlTheme.isThemed() && ControlTheme.getIconType(mProperties) != ControlTheme.ICON_NONE) {
+            setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
+            setPadding(4, 4, 4, (int) Tools.dpToPx(5));
+        } else {
+            setGravity(Gravity.CENTER);
+            setPadding(4, 4, 4, 4);
+        }
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
+        if (ControlTheme.isThemed()) {
+            ControlTheme.drawIcon(canvas, mProperties, getWidth(), getHeight());
+        }
         super.onDraw(canvas);
         if (mIsToggled || (!mProperties.isToggle && isActivated()))
             canvas.drawRoundRect(0, 0, getWidth(), getHeight(), mComputedRadius, mComputedRadius, mRectPaint);
@@ -111,23 +124,40 @@ public class ControlButton extends TextView implements ControlInterface {
     }
 
 
+    private void releaseButton(MotionEvent event) {
+        mActivePointerId = MotionEvent.INVALID_POINTER_ID;
+        if (getProperties().passThruEnabled) {
+            View gameSurface = getControlLayoutParent().getGameSurface();
+            if (gameSurface != null) gameSurface.dispatchTouchEvent(event);
+        }
+        if (mIsPointerOutOfBounds) getControlLayoutParent().onTouch(this, event);
+        mIsPointerOutOfBounds = false;
+        if (!triggerToggle()) {
+            sendKeyPresses(false);
+        }
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        switch (event.getActionMasked()){
-            case MotionEvent.ACTION_MOVE:
-                //Send the event to be taken as a mouse action
-                if(getProperties().passThruEnabled && CallbackBridge.isGrabbing()){
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_MOVE: {
+                int pointerIndex = mActivePointerId == MotionEvent.INVALID_POINTER_ID
+                        ? -1 : event.findPointerIndex(mActivePointerId);
+                float x = pointerIndex >= 0 ? event.getX(pointerIndex) : event.getX();
+                float y = pointerIndex >= 0 ? event.getY(pointerIndex) : event.getY();
+                // Send the event to be taken as a mouse action
+                if (getProperties().passThruEnabled && CallbackBridge.isGrabbing()) {
                     View gameSurface = getControlLayoutParent().getGameSurface();
-                    if(gameSurface != null) gameSurface.dispatchTouchEvent(event);
+                    if (gameSurface != null) gameSurface.dispatchTouchEvent(event);
                 }
 
-                //If out of bounds
-                if(event.getX() < getControlView().getLeft() || event.getX() > getControlView().getRight() ||
-                        event.getY() < getControlView().getTop()  || event.getY() > getControlView().getBottom()){
-                    if(getProperties().isSwipeable && !mIsPointerOutOfBounds){
-                        //Remove keys
-                        if(!triggerToggle()) {
+                // If the active pointer left the button bounds (local coordinates)
+                boolean outOfBounds = x < 0 || x > getWidth() || y < 0 || y > getHeight();
+                if (outOfBounds) {
+                    if (getProperties().isSwipeable && !mIsPointerOutOfBounds) {
+                        // Remove keys
+                        if (!triggerToggle()) {
                             sendKeyPresses(false);
                         }
                     }
@@ -136,37 +166,40 @@ public class ControlButton extends TextView implements ControlInterface {
                     break;
                 }
 
-                //Else if we now are in bounds
-                if(mIsPointerOutOfBounds) {
+                // Else if we now are in bounds again
+                if (mIsPointerOutOfBounds) {
                     getControlLayoutParent().onTouch(this, event);
-                    //RE-press the button
-                    if(getProperties().isSwipeable && !getProperties().isToggle){
+                    // Re-press the button
+                    if (getProperties().isSwipeable && !getProperties().isToggle) {
                         sendKeyPresses(true);
                     }
                 }
                 mIsPointerOutOfBounds = false;
                 break;
+            }
 
             case MotionEvent.ACTION_DOWN: // 0
-            case MotionEvent.ACTION_POINTER_DOWN: // 5
-                if(!getProperties().isToggle){
+                // Only the first finger owns the key press of this button.
+                mActivePointerId = event.getPointerId(0);
+                if (!getProperties().isToggle) {
                     sendKeyPresses(true);
                 }
                 break;
 
+            case MotionEvent.ACTION_POINTER_DOWN: // 5
+                // Extra fingers on the same button must not re-trigger or release the key.
+                break;
+
+            case MotionEvent.ACTION_POINTER_UP: { // 6
+                int actionIndex = event.getActionIndex();
+                if (event.getPointerId(actionIndex) != mActivePointerId) break;
+                releaseButton(event);
+                break;
+            }
+
             case MotionEvent.ACTION_UP: // 1
             case MotionEvent.ACTION_CANCEL: // 3
-            case MotionEvent.ACTION_POINTER_UP: // 6
-                if(getProperties().passThruEnabled){
-                    View gameSurface = getControlLayoutParent().getGameSurface();
-                    if(gameSurface != null) gameSurface.dispatchTouchEvent(event);
-                }
-                if(mIsPointerOutOfBounds) getControlLayoutParent().onTouch(this, event);
-                mIsPointerOutOfBounds = false;
-
-                if(!triggerToggle()) {
-                    sendKeyPresses(false);
-                }
+                releaseButton(event);
                 break;
 
             default:

@@ -100,11 +100,11 @@ android {
     }
 
     defaultConfig {
-        applicationId "org.angelauramc.amethyst"
+        applicationId "org.angelauramc.amethyst.pro"
         minSdkVersion 21
         targetSdkVersion 34
         versionCode 10000000
-        versionName getVersionName()
+        versionName getVersionName() + "-pro-test"
         multiDexEnabled true //important
         resValue 'string', 'curseforge_api_key', getCFApiKey()
         externalNativeBuild {
@@ -122,11 +122,11 @@ android {
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.customDebug
-            resValue "string", "app_name", "Amethyst (Debug)"
-            resValue "string", "app_short_name", "Amethyst (Debug)"
-            resValue 'string', 'application_package', 'org.angelauramc.amethyst.debug'
-            resValue 'string', 'storageProviderAuthorities', 'org.angelauramc.amethyst.scoped.gamefolder.debug'
-            resValue 'string', 'shareProviderAuthority', 'org.angelauramc.amethyst.scoped.controlfolder.debug'
+            resValue "string", "app_name", "AmythestPro"
+            resValue "string", "app_short_name", "AmythestPro"
+            resValue 'string', 'application_package', 'org.angelauramc.amethyst.pro.debug'
+            resValue 'string', 'storageProviderAuthorities', 'org.angelauramc.amethyst.pro.scoped.gamefolder.debug'
+            resValue 'string', 'shareProviderAuthority', 'org.angelauramc.amethyst.pro.scoped.controlfolder.debug'
         }
         proguard {
             initWith debug
@@ -146,10 +146,11 @@ android {
             // defaultConfig already set
             // multiDexEnabled = true
             // debuggable = true
-            resValue "string", "app_name", "Amethyst"
-            resValue "string", "app_short_name", "Amethyst"
-            resValue 'string', 'storageProviderAuthorities', 'org.angelauramc.amethyst.scoped.gamefolder'
-            resValue 'string', 'application_package', 'org.angelauramc.amethyst'
+            resValue "string", "app_name", "AmythestPro"
+            resValue "string", "app_short_name", "AmythestPro"
+            resValue 'string', 'storageProviderAuthorities', 'org.angelauramc.amethyst.pro.scoped.gamefolder'
+            resValue 'string', 'shareProviderAuthority', 'org.angelauramc.amethyst.pro.scoped.controlfolder'
+            resValue 'string', 'application_package', 'org.angelauramc.amethyst.pro'
         }
         gplay {
             initWith release

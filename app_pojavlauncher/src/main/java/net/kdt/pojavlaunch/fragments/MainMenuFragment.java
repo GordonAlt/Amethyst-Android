@@ -31,6 +31,7 @@ import net.kdt.pojavlaunch.extra.ExtraCore;
 import net.kdt.pojavlaunch.modloaders.LWJGL3ifyUtils;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
 import net.kdt.pojavlaunch.progresskeeper.ProgressKeeper;
+import net.kdt.pojavlaunch.utils.AnimUtils;
 import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
 import net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile;
 
@@ -49,6 +50,7 @@ public class MainMenuFragment extends Fragment {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         Button mNewsButton = view.findViewById(R.id.news_button);
+        Button mModsButton = view.findViewById(R.id.mods_button);
         Button mDiscordButton = view.findViewById(R.id.discord_button);
         Button mCustomControlButton = view.findViewById(R.id.custom_control_button);
         Button mInstallJarButton = view.findViewById(R.id.install_jar_button);
@@ -62,6 +64,18 @@ public class MainMenuFragment extends Fragment {
         mNewsButton.setOnClickListener(v -> Tools.openURL(requireActivity(), Tools.URL_HOME));
         mDiscordButton.setOnClickListener(v -> Tools.openURL(requireActivity(), getString(R.string.discord_invite)));
         mCustomControlButton.setOnClickListener(v -> startActivity(new Intent(requireContext(), CustomControlsActivity.class)));
+        mModsButton.setOnClickListener(v -> Tools.swapFragment(requireActivity(), ModMenuFragment.class, ModMenuFragment.TAG, null));
+
+        // Springy press feedback and staggered entrance for the launcher menu
+        AnimUtils.applySpringPress(mNewsButton, mModsButton, mDiscordButton, mCustomControlButton,
+                mInstallJarButton, mShareLogsButton, mOpenDirectoryButton, mEditProfileButton, mPlayButton);
+        AnimUtils.fadeSlideIn(mNewsButton, 0);
+        AnimUtils.fadeSlideIn(mDiscordButton, 1);
+        AnimUtils.fadeSlideIn(mModsButton, 2);
+        AnimUtils.fadeSlideIn(mCustomControlButton, 3);
+        AnimUtils.fadeSlideIn(mInstallJarButton, 4);
+        AnimUtils.fadeSlideIn(mShareLogsButton, 5);
+        AnimUtils.fadeSlideIn(mOpenDirectoryButton, 6);
         if (hasOnlineProfile()) {
             mInstallJarButton.setOnClickListener(v -> runInstallerWithConfirmation(false));
             mInstallJarButton.setOnLongClickListener(v -> {

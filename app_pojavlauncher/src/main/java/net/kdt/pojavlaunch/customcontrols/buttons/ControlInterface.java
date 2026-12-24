@@ -20,6 +20,8 @@ import net.kdt.pojavlaunch.GrabListener;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.customcontrols.ControlData;
 import net.kdt.pojavlaunch.customcontrols.ControlLayout;
+import net.kdt.pojavlaunch.customcontrols.ControlPresets;
+import net.kdt.pojavlaunch.customcontrols.ControlTheme;
 import net.kdt.pojavlaunch.customcontrols.handleview.EditControlSideDialog;
 
 import org.lwjgl.glfw.CallbackBridge;
@@ -111,11 +113,17 @@ public interface ControlInterface extends View.OnLongClickListener, GrabListener
      * Apply the background according to properties
      */
     default void setBackground() {
+        ControlLayout parent = getControlLayoutParent();
+        float scale = parent == null ? 1f : parent.getLayoutScale() / 100f;
+        if (ControlTheme.isThemed()) {
+            getControlView().setBackground(ControlTheme.createBackground(getProperties(), scale));
+            return;
+        }
         GradientDrawable gd = getControlView().getBackground() instanceof GradientDrawable
                 ? (GradientDrawable) getControlView().getBackground()
                 : new GradientDrawable();
         gd.setColor(getProperties().bgColor);
-        gd.setStroke((int) Tools.dpToPx(getProperties().strokeWidth * (getControlLayoutParent().getLayoutScale()/100f)), getProperties().strokeColor);
+        gd.setStroke((int) Tools.dpToPx(getProperties().strokeWidth * scale), getProperties().strokeColor);
         gd.setCornerRadius(computeCornerRadius(getProperties().cornerRadius));
 
         getControlView().setBackground(gd);
@@ -409,6 +417,6 @@ public interface ControlInterface extends View.OnLongClickListener, GrabListener
     }
 
     static float getMarginDistance() {
-        return Tools.dpToPx(2);
+        return Tools.dpToPx(ControlPresets.getSpacing());
     }
 }

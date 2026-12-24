@@ -6,9 +6,11 @@ import com.kdt.mcgui.ProgressLayout;
 
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
+import net.kdt.pojavlaunch.modloaders.modpacks.InstalledModpack;
 import net.kdt.pojavlaunch.modloaders.modpacks.imagecache.ModIconCache;
 import net.kdt.pojavlaunch.modloaders.modpacks.models.Constants;
 import net.kdt.pojavlaunch.modloaders.modpacks.models.ModDetail;
+import net.kdt.pojavlaunch.modloaders.modpacks.models.ModrinthIndex;
 import net.kdt.pojavlaunch.progresskeeper.DownloaderProgressWrapper;
 import net.kdt.pojavlaunch.utils.DownloadUtils;
 import net.kdt.pojavlaunch.utils.ZipUtils;
@@ -21,6 +23,8 @@ import java.io.IOException;
 import java.security.DigestInputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.Callable;
 import java.util.zip.ZipFile;
@@ -44,6 +48,8 @@ public class ModpackInstaller {
         // Get the modpack file
         File modpackFile = new File(Tools.DIR_CACHE, modpackName + ".cf"); // Cache File
         ModLoader modLoaderInfo;
+        String[] modpackFileList = null;
+        File instanceDirectory = new File(Tools.DIR_GAME_HOME, "custom_instances/"+modpackName);
         try {
             byte[] downloadBuffer = new byte[8192];
             DownloadUtils.ensureSha1(modpackFile, versionHash, (Callable<Void>) () -> {
@@ -53,8 +59,10 @@ public class ModpackInstaller {
                 return null;
             });
 
+            modpackFileList = readPackFileList(modpackFile);
+
             // Install the modpack
-            modLoaderInfo = installFunction.installModpack(modpackFile, new File(Tools.DIR_GAME_HOME, "custom_instances/"+modpackName));
+            modLoaderInfo = installFunction.installModpack(modpackFile, instanceDirectory);
 
         } finally {
             //noinspection ResultOfMethodCallIgnored It's cache, who cares
@@ -75,6 +83,23 @@ public class ModpackInstaller {
 
         LauncherProfiles.mainProfileJson.profiles.put(modpackName, profile);
         LauncherProfiles.write();
+
+        // Save metadata so the mod menu can check for pack updates later. The pack file is
+        // already deleted at this point, so read the file list while it still exists below.
+        InstalledModpack metadata = new InstalledModpack();
+        metadata.apiSource = modDetail.apiSource;
+        metadata.projectId = modDetail.id;
+        if (modDetail.versionIds != null && selectedVersion < modDetail.versionIds.length)
+            metadata.versionId = modDetail.versionIds[selectedVersion];
+        if (modDetail.versionNames != null && selectedVersion < modDetail.versionNames.length)
+            metadata.versionName = modDetail.versionNames[selectedVersion];
+        metadata.title = modDetail.title;
+        metadata.mcVersion = modLoaderInfo.minecraftVersion;
+        metadata.modLoaderVersionId = profile.lastVersionId;
+        metadata.packFiles = modpackFileList;
+        try {
+            metadata.write(instanceDirectory);
+        } catch (IOException ignored) {}
 
         return modLoaderInfo;
     }
@@ -164,8 +189,38 @@ public class ModpackInstaller {
         LauncherProfiles.mainProfileJson.profiles.put(profileFolderName, profile);
         LauncherProfiles.write();
 
+        // Imported packs have no update source (the manifest does not contain a project id).
+        InstalledModpack metadata = new InstalledModpack();
+        metadata.apiSource = -1;
+        metadata.title = modpackName;
+        metadata.versionName = modpackVersion;
+        metadata.mcVersion = modpackMcVersion;
+        metadata.modLoaderVersionId = profile.lastVersionId;
+        try {
+            metadata.write(new File(Tools.DIR_GAME_HOME, "custom_instances/" + profileFolderName));
+        } catch (IOException ignored) {}
+
         return modLoaderInfo;
-}
+    }
+
+    /**
+     * Read the list of mod files from a Modrinth pack so stale mods can be removed on update.
+     */
+    private static String[] readPackFileList(File modpackFile) {
+        try (ZipFile zip = new ZipFile(modpackFile)) {
+            if (zip.getEntry("modrinth.index.json") == null) return null;
+            ModrinthIndex index = Tools.GLOBAL_GSON.fromJson(Tools.read(
+                    ZipUtils.getEntryStream(zip, "modrinth.index.json")), ModrinthIndex.class);
+            if (index == null || index.files == null) return null;
+            List<String> paths = new ArrayList<>(index.files.length);
+            for (ModrinthIndex.ModrinthIndexFile file : index.files) {
+                if (file != null && file.path != null) paths.add(file.path);
+            }
+            return paths.toArray(new String[0]);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
 
 interface InstallFunction {
         ModLoader installModpack(File modpackFile, File instanceDestination) throws IOException;

@@ -1,0 +1,100 @@
+package net.kdt.pojavlaunch.utils;
+
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.Interpolator;
+import android.view.animation.OvershootInterpolator;
+
+/**
+ * Small, dependency-free animation helpers used across the launcher UI.
+ * All methods are safe to call from the UI thread on views that may already be animating.
+ */
+public final class AnimUtils {
+    public static final long DURATION_SHORT = 140L;
+    public static final long DURATION_MEDIUM = 260L;
+    public static final long DURATION_LONG = 380L;
+
+    private AnimUtils() {}
+
+    public static Interpolator spring() {
+        return new OvershootInterpolator(1.35f);
+    }
+
+    public static Interpolator decelerate() {
+        return new DecelerateInterpolator(1.8f);
+    }
+
+    /**
+     * Add a springy press feedback to a view. The listener returns false, so
+     * the normal click handling of the view keeps working.
+     */
+    public static void applySpringPress(View... views) {
+        for (View view : views) applySpringPress(view, 0.93f);
+    }
+
+    public static void applySpringPress(final View view, final float pressedScale) {
+        if (view == null) return;
+        view.setOnTouchListener((v, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    v.animate().cancel();
+                    v.animate()
+                            .scaleX(pressedScale)
+                            .scaleY(pressedScale)
+                            .setDuration(DURATION_SHORT)
+                            .setInterpolator(decelerate())
+                            .start();
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    v.animate().cancel();
+                    v.animate()
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .setDuration(DURATION_MEDIUM)
+                            .setInterpolator(spring())
+                            .start();
+                    break;
+                default:
+                    break;
+            }
+            return false;
+        });
+    }
+
+    /**
+     * Fade and slide a view in, with a staggered delay based on its index.
+     */
+    public static void fadeSlideIn(View view, int index) {
+        if (view == null) return;
+        float density = view.getResources().getDisplayMetrics().density;
+        view.animate().cancel();
+        view.setAlpha(0f);
+        view.setTranslationY(20f * density);
+        long delay = Math.min(Math.max(index, 0), 12) * 38L;
+        view.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay(delay)
+                .setDuration(DURATION_MEDIUM)
+                .setInterpolator(decelerate())
+                .start();
+    }
+
+    /**
+     * Play a small scale "pop" on a view, useful after a toggle changes state.
+     */
+    public static void pop(View view) {
+        if (view == null) return;
+        view.animate().cancel();
+        view.setScaleX(0.92f);
+        view.setScaleY(0.92f);
+        view.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(DURATION_MEDIUM)
+                .setInterpolator(spring())
+                .start();
+    }
+}

@@ -35,6 +35,7 @@ import net.kdt.pojavlaunch.customcontrols.handleview.ActionRow;
 import net.kdt.pojavlaunch.customcontrols.handleview.ControlHandleView;
 import net.kdt.pojavlaunch.customcontrols.handleview.EditControlSideDialog;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
+import net.kdt.pojavlaunch.utils.AnimUtils;
 
 import java.io.File;
 import java.io.IOException;
@@ -122,9 +123,17 @@ public class ControlLayout extends FrameLayout {
 
 		mLayout.scaledAt = LauncherPreferences.PREF_BUTTONSIZE;
 
-		setModified(sanitizedModified);
+		        setModified(sanitizedModified);
 		mButtons = null;
 		getButtonChildren(); // Force refresh
+
+		// Staggered entrance animation when editing a layout.
+		if (mModifiable) {
+			int index = 0;
+			for (ControlInterface button : getButtonChildren()) {
+				AnimUtils.fadeSlideIn(button.getControlView(), index++);
+			}
+		}
 	} // loadLayout
 
 	//CONTROL BUTTON
@@ -219,8 +228,12 @@ public class ControlLayout extends FrameLayout {
 	}
 
 
-	private void removeAllButtons() {
+	    private void removeAllButtons() {
+		// Release any held key before removing the view so keys can never stay stuck.
 		for(ControlInterface button : getButtonChildren()){
+			if (!mModifiable) {
+				try { button.sendKeyPresses(false); } catch (Throwable ignored) {}
+			}
 			removeView(button.getControlView());
 		}
 
