@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.AdapterView;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.Spinner;
@@ -17,6 +18,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -42,21 +44,39 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
-public class ModDownloadFragment extends Fragment {
+public class ModDownloadFragment extends Fragment implements ModDownloadAdapter.ClickListener {
     public static final String TAG = "ModDownloadFragment";
 
     private static final String MODRINTH_API = "https://api.modrinth.com/v2";
+    private static final String CURSEFORGE_API = "https://api.curseforge.com/v1";
+    private static final String SOURCE_MODRINTH = "modrinth";
+    private static final String SOURCE_CURSEFORGE = "curseforge";
 
     private ModpackContext mContext;
+    private String mCurseForgeKey;
     private RecyclerView mRecyclerView;
     private ModDownloadAdapter mAdapter;
     private EditText mSearchEdit;
     private View mProgress;
     private TextView mEmptyView;
     private TextView mProfileNameView;
+
+    private Button mModrinthButton;
+    private Button mCurseForgeButton;
+    private Spinner mLoaderSpinner;
+    private Spinner mVersionSpinner;
+    private SimpleArrayAdapter<String> mLoaderAdapter;
+    private SimpleArrayAdapter<String> mVersionAdapter;
+
+    private String mSource = SOURCE_MODRINTH;
+    private String mSelectedLoader;
+    private String mSelectedVersion;
+    private boolean mIgnoreVersionCallback = false;
     private final List<AnimatedBottomSheet> mSheets = new ArrayList<>();
 
     public ModDownloadFragment() {
@@ -67,6 +87,7 @@ public class ModDownloadFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         mContext = ModpackContext.fromCurrentProfile();
+        mCurseForgeKey = getString(R.string.curseforge_api_key);
 
         mProfileNameView = view.findViewById(R.id.mod_download_profile_name);
         mRecyclerView = view.findViewById(R.id.mod_download_list);
@@ -74,12 +95,17 @@ public class ModDownloadFragment extends Fragment {
         mProgress = view.findViewById(R.id.mod_download_progress);
         mEmptyView = view.findViewById(R.id.mod_download_empty);
 
+        mModrinthButton = view.findViewById(R.id.mod_download_platform_modrinth);
+        mCurseForgeButton = view.findViewById(R.id.mod_download_platform_curseforge);
+        mLoaderSpinner = view.findViewById(R.id.mod_download_loader_spinner);
+        mVersionSpinner = view.findViewById(R.id.mod_download_version_spinner);
+
         String profileText = mContext.getDisplayName();
         if (mContext.getLoaderDisplayName() != null) profileText += " · " + mContext.getLoaderDisplayName();
         if (mContext.getMcVersion() != null) profileText += " · " + mContext.getMcVersion();
         mProfileNameView.setText(profileText);
 
-        mAdapter = new ModDownloadAdapter(requireContext(), this::openVersionSheet);
+        mAdapter = new ModDownloadAdapter(requireContext(), this);
         mRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         mRecyclerView.setAdapter(mAdapter);
 
@@ -89,14 +115,164 @@ public class ModDownloadFragment extends Fragment {
                 getParentFragmentManager().popBackStack();
         });
 
+        // Default loader: profile loader when detected, otherwise All.
+        mSelectedLoader = getString(R.string.mods_download_filter_all);
+        String profileLoader = mContext.getLoaderType();
+        List<String> loaderItems = Arrays.asList(
+                getString(R.string.mods_download_filter_all),
+                getString(R.string.mods_download_loader_fabric),
+                getString(R.string.mods_download_loader_forge),
+                getString(R.string.mods_download_loader_neoforge),
+                getString(R.string.mods_download_loader_quilt));
+        if (profileLoader != null) {
+            for (String item : loaderItems) {
+                if (item.equalsIgnoreCase(profileLoader)) {
+                    mSelectedLoader = item;
+                    break;
+                }
+            }
+        }
+
+        String anyVersionLabel = getString(R.string.mods_download_filter_any_version);
+        mSelectedVersion = mContext.getMcVersion();
+        if (mSelectedVersion == null || mSelectedVersion.trim().isEmpty()) mSelectedVersion = anyVersionLabel;
+
+        mLoaderAdapter = new SimpleArrayAdapter<>(new ArrayList<>(loaderItems));
+        mLoaderSpinner.setAdapter(mLoaderAdapter);
+        setSpinnerSelection(mLoaderSpinner, mSelectedLoader);
+
+        List<String> initialVersions = new ArrayList<>();
+        initialVersions.add(anyVersionLabel);
+        if (!mSelectedVersion.equals(anyVersionLabel) && !initialVersions.contains(mSelectedVersion))
+            initialVersions.add(mSelectedVersion);
+        mVersionAdapter = new SimpleArrayAdapter<>(initialVersions);
+        mVersionSpinner.setAdapter(mVersionAdapter);
+        setSpinnerSelection(mVersionSpinner, mSelectedVersion);
+
+        updatePlatformButtons();
+
+        mModrinthButton.setOnClickListener(v -> {
+            if (!mSource.equals(SOURCE_MODRINTH)) {
+                mSource = SOURCE_MODRINTH;
+                updatePlatformButtons();
+                search(mSearchEdit.getText().toString());
+            }
+        });
+        mCurseForgeButton.setOnClickListener(v -> {
+            if (!mSource.equals(SOURCE_CURSEFORGE)) {
+                mSource = SOURCE_CURSEFORGE;
+                updatePlatformButtons();
+                search(mSearchEdit.getText().toString());
+            }
+        });
+
+        mLoaderSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View v, int position, long id) {
+                String selected = (String) parent.getItemAtPosition(position);
+                if (selected == null) return;
+                if (!selected.equals(mSelectedLoader)) {
+                    mSelectedLoader = selected;
+                    search(mSearchEdit.getText().toString());
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+
+        mVersionSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View v, int position, long id) {
+                if (mIgnoreVersionCallback) return;
+                String selected = (String) parent.getItemAtPosition(position);
+                if (selected == null) return;
+                if (!selected.equals(mSelectedVersion)) {
+                    mSelectedVersion = selected;
+                    search(mSearchEdit.getText().toString());
+                }
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+
         mSearchEdit.setOnEditorActionListener((v, actionId, event) -> {
             search(mSearchEdit.getText().toString());
             mSearchEdit.clearFocus();
             return true;
         });
 
+        loadGameVersions();
+
         AnimUtils.fadeSlideIn(view.findViewById(R.id.mod_download_topbar), 0);
         search("");
+    }
+
+    private void setSpinnerSelection(Spinner spinner, String value) {
+        if (spinner == null || value == null) return;
+        for (int i = 0; i < spinner.getCount(); i++) {
+            Object item = spinner.getItemAtPosition(i);
+            if (value.equals(String.valueOf(item))) {
+                spinner.setSelection(i);
+                return;
+            }
+        }
+    }
+
+    private void updatePlatformButtons() {
+        int selectedColor = ContextCompat.getColor(requireContext(), R.color.mc_green_light);
+        int normalColor = ContextCompat.getColor(requireContext(), R.color.primary_text);
+        boolean modrinth = mSource.equals(SOURCE_MODRINTH);
+        mModrinthButton.setTextColor(modrinth ? selectedColor : normalColor);
+        mCurseForgeButton.setTextColor(modrinth ? normalColor : selectedColor);
+    }
+
+    private void loadGameVersions() {
+        PojavApplication.sExecutorService.execute(() -> {
+            String anyVersionLabel = getString(R.string.mods_download_filter_any_version);
+            List<String> loaded = new ArrayList<>();
+            loaded.add(anyVersionLabel);
+            try {
+                String json = get(MODRINTH_API + "/tag/game_version");
+                JSONArray arr = new JSONArray(json);
+                int count = 0;
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.optJSONObject(i);
+                    if (o == null) continue;
+                    String type = o.optString("version_type");
+                    if (!"release".equals(type) && !"beta".equals(type)) continue;
+                    String v = o.optString("version");
+                    if (v == null || v.trim().isEmpty()) continue;
+                    if (loaded.contains(v)) continue;
+                    loaded.add(v);
+                    count++;
+                    if (count >= 40) break;
+                }
+            } catch (Throwable ignored) {
+            }
+            String profileVersion = mContext.getMcVersion();
+            if (profileVersion != null && !profileVersion.trim().isEmpty() && !loaded.contains(profileVersion)) {
+                loaded.add(1, profileVersion);
+            }
+            final List<String> finalLoaded = loaded;
+            final String previous = mSelectedVersion;
+            runOnUi(() -> {
+                if (!isAdded() || mVersionSpinner == null) return;
+                mIgnoreVersionCallback = true;
+                mVersionAdapter.setObjects(finalLoaded);
+                int idx = finalLoaded.indexOf(previous);
+                if (idx < 0) idx = finalLoaded.indexOf(anyVersionLabel);
+                if (idx >= 0) mVersionSpinner.setSelection(idx);
+                if (idx >= 0 && idx < finalLoaded.size() && finalLoaded.get(idx).equals(anyVersionLabel)
+                        && (previous == null || !finalLoaded.contains(previous))) {
+                    mSelectedVersion = anyVersionLabel;
+                }
+                mIgnoreVersionCallback = false;
+            });
+        });
     }
 
     @Override
@@ -127,17 +303,23 @@ public class ModDownloadFragment extends Fragment {
         mEmptyView.setVisibility(View.GONE);
         mAdapter.clear();
         final String q = query == null ? "" : query.trim();
+        final String source = mSource;
+        final String mcVersion = selectedVersionValue();
+        final String loaderLabel = mSelectedLoader;
+        final String loaderKey = (loaderLabel == null || loaderLabel.equalsIgnoreCase(getString(R.string.mods_download_filter_all)))
+                ? null : loaderLabel.toLowerCase(Locale.ROOT);
         PojavApplication.sExecutorService.execute(() -> {
             List<ModHit> hits = null;
             String error = null;
             try {
-                hits = searchMods(q, mContext.getMcVersion(), mContext.getLoaderType());
+                hits = searchMods(source, q, mcVersion, loaderKey, mCurseForgeKey);
             } catch (Throwable t) {
                 error = t.getMessage();
             }
             final List<ModHit> result = hits;
             final String finalError = error;
             runOnUi(() -> {
+                if (!isAdded()) return;
                 mProgress.setVisibility(View.GONE);
                 if (finalError != null) {
                     mEmptyView.setVisibility(View.VISIBLE);
@@ -152,6 +334,12 @@ public class ModDownloadFragment extends Fragment {
                 mAdapter.setItems(result);
             });
         });
+    }
+
+    private String selectedVersionValue() {
+        if (mSelectedVersion == null || mSelectedVersion.equals(getString(R.string.mods_download_filter_any_version)))
+            return null;
+        return mSelectedVersion;
     }
 
     void openVersionSheet(ModHit hit) {
@@ -180,12 +368,16 @@ public class ModDownloadFragment extends Fragment {
             if (sheetRef[0] != null) sheetRef[0].dismiss();
         });
 
-        // load versions
+        final String mcVersion = selectedVersionValue();
+        final String loaderLabel = mSelectedLoader;
+        final String loaderKey = (loaderLabel == null || loaderLabel.equalsIgnoreCase(getString(R.string.mods_download_filter_all)))
+                ? null : loaderLabel.toLowerCase(Locale.ROOT);
+
         PojavApplication.sExecutorService.execute(() -> {
             List<ModVersion> versions = null;
             String error = null;
             try {
-                versions = fetchVersions(hit.projectId, mContext.getMcVersion(), mContext.getLoaderType());
+                versions = fetchVersions(mSource, hit.projectId, mcVersion, loaderKey, mCurseForgeKey);
             } catch (Throwable t) {
                 error = t.getMessage();
             }
@@ -217,7 +409,6 @@ public class ModDownloadFragment extends Fragment {
             ModVersion chosen = current.get(pos);
             if (chosen.files == null || chosen.files.isEmpty()) return;
 
-            // pick file
             ModFile file = pickFile(chosen);
             if (file == null) return;
             String filename = file.filename;
@@ -252,7 +443,7 @@ public class ModDownloadFragment extends Fragment {
         progressText.setText(R.string.mods_download_downloading);
 
         PojavApplication.sExecutorService.execute(() -> {
-            IOExceptionWrapper err = new IOExceptionWrapper();
+            String err = null;
             try {
                 downloadFile(url, filename, mContext.modsDir, (percent, message) -> runOnUi(() -> {
                     if (percent >= 0) progress.setProgress(percent);
@@ -262,14 +453,13 @@ public class ModDownloadFragment extends Fragment {
                             : getString(R.string.mods_download_downloading));
                 }));
             } catch (Throwable t) {
-                err.error = t.getMessage() == null ? "Download failed" : t.getMessage();
+                err = t.getMessage() == null ? "Download failed" : t.getMessage();
             }
-            final String finalError = err.error;
+            final String finalError = err;
             runOnUi(() -> {
                 if (finalError == null) {
                     if (sheetRef[0] != null) sheetRef[0].dismiss();
                     Toast.makeText(requireContext(), R.string.mods_download_done, Toast.LENGTH_SHORT).show();
-                    // return to mod list so it refreshes
                     if (getParentFragmentManager().getBackStackEntryCount() > 0)
                         getParentFragmentManager().popBackStack();
                 } else {
@@ -282,6 +472,11 @@ public class ModDownloadFragment extends Fragment {
         });
     }
 
+    @Override
+    public void onClick(ModHit hit) {
+        openVersionSheet(hit);
+    }
+
     // ---------------------------------------------------------------- network helpers
 
     private static String userAgent() {
@@ -289,17 +484,26 @@ public class ModDownloadFragment extends Fragment {
     }
 
     private static HttpURLConnection openConnection(String url) throws Exception {
+        return openConnection(url, null);
+    }
+
+    private static HttpURLConnection openConnection(String url, String apiKey) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setRequestMethod("GET");
         c.setConnectTimeout(20000);
         c.setReadTimeout(20000);
         c.setRequestProperty("User-Agent", userAgent());
         c.setRequestProperty("Accept", "application/json");
+        if (apiKey != null && !apiKey.isEmpty()) c.setRequestProperty("x-api-key", apiKey);
         return c;
     }
 
     private static String get(String url) throws Exception {
-        HttpURLConnection c = openConnection(url);
+        return get(url, null);
+    }
+
+    private static String get(String url, String apiKey) throws Exception {
+        HttpURLConnection c = openConnection(url, apiKey);
         int code = c.getResponseCode();
         InputStream s = (code >= 200 && code < 300) ? c.getInputStream() : c.getErrorStream();
         StringBuilder sb = new StringBuilder();
@@ -312,18 +516,58 @@ public class ModDownloadFragment extends Fragment {
     }
 
     private static String urlEncode(String v) {
-        try { return URLEncoder.encode(v, "UTF-8"); } catch (Exception e) { return v; }
+        try {
+            return URLEncoder.encode(v, "UTF-8");
+        } catch (Exception e) {
+            return v;
+        }
     }
 
-    static List<ModHit> searchMods(String query, String mcVersion, String loader) throws Exception {
+    static List<ModHit> searchMods(String source, String query, String mcVersion, String loader, String curseforgeKey) throws Exception {
+        if (SOURCE_CURSEFORGE.equals(source)) {
+            StringBuilder url = new StringBuilder(CURSEFORGE_API + "/mods/search?gameId=432&classId=6&pageSize=20&sortField=2&sortOrder=desc");
+            if (query != null && !query.trim().isEmpty())
+                url.append("&searchFilter=").append(urlEncode(query.trim()));
+            if (mcVersion != null && !mcVersion.trim().isEmpty())
+                url.append("&gameVersion=").append(urlEncode(mcVersion.trim()));
+            if (loader != null && !loader.trim().isEmpty()) {
+                int id = curseLoaderId(loader);
+                if (id > 0) url.append("&modLoaderType=").append(id);
+            }
+            String json = get(url.toString(), curseforgeKey);
+            JSONObject obj = new JSONObject(json);
+            JSONArray data = obj.optJSONArray("data");
+            List<ModHit> result = new ArrayList<>();
+            if (data != null) {
+                for (int i = 0; i < data.length(); i++) {
+                    JSONObject h = data.optJSONObject(i);
+                    if (h == null) continue;
+                    ModHit m = new ModHit();
+                    m.projectId = String.valueOf(h.optLong("id"));
+                    m.title = h.optString("name");
+                    m.description = h.optString("summary");
+                    JSONObject logo = h.optJSONObject("logo");
+                    m.iconUrl = logo == null ? "" : logo.optString("thumbnailUrl");
+                    JSONArray authors = h.optJSONArray("authors");
+                    if (authors != null && authors.length() > 0) {
+                        JSONObject a = authors.optJSONObject(0);
+                        if (a != null) m.author = a.optString("name");
+                    }
+                    m.downloads = h.optLong("downloadCount");
+                    result.add(m);
+                }
+            }
+            return result;
+        }
+
         StringBuilder url = new StringBuilder(MODRINTH_API + "/search?limit=20&index=relevance");
-        if (!query.isEmpty()) url.append("&query=").append(urlEncode(query));
+        if (query != null && !query.trim().isEmpty()) url.append("&query=").append(urlEncode(query.trim()));
         JSONArray facets = new JSONArray();
         facets.put(new JSONArray().put("project_type:mod"));
-        if (mcVersion != null && !mcVersion.isEmpty())
-            facets.put(new JSONArray().put("versions:" + mcVersion));
-        if (loader != null && !loader.isEmpty())
-            facets.put(new JSONArray().put("categories:" + loader));
+        if (mcVersion != null && !mcVersion.trim().isEmpty())
+            facets.put(new JSONArray().put("versions:" + mcVersion.trim()));
+        if (loader != null && !loader.trim().isEmpty())
+            facets.put(new JSONArray().put("categories:" + loader.trim().toLowerCase(Locale.ROOT)));
         url.append("&facets=").append(urlEncode(facets.toString()));
         String json = get(url.toString());
         JSONObject obj = new JSONObject(json);
@@ -346,7 +590,50 @@ public class ModDownloadFragment extends Fragment {
         return result;
     }
 
-    static List<ModVersion> fetchVersions(String projectId, String mcVersion, String loader) throws Exception {
+    static List<ModVersion> fetchVersions(String source, String projectId, String mcVersion, String loader, String curseforgeKey) throws Exception {
+        if (SOURCE_CURSEFORGE.equals(source)) {
+            StringBuilder url = new StringBuilder(CURSEFORGE_API + "/mods/" + urlEncode(projectId) + "/files?pageSize=50");
+            if (mcVersion != null && !mcVersion.trim().isEmpty())
+                url.append("&gameVersion=").append(urlEncode(mcVersion.trim()));
+            if (loader != null && !loader.trim().isEmpty()) {
+                int id = curseLoaderId(loader);
+                if (id > 0) url.append("&modLoaderType=").append(id);
+            }
+            String json = get(url.toString(), curseforgeKey);
+            JSONObject obj = new JSONObject(json);
+            JSONArray data = obj.optJSONArray("data");
+            List<ModVersion> result = new ArrayList<>();
+            if (data != null) {
+                for (int i = 0; i < data.length(); i++) {
+                    JSONObject f = data.optJSONObject(i);
+                    if (f == null) continue;
+                    String fileName = f.optString("fileName");
+                    if (fileName == null || !fileName.toLowerCase().endsWith(".jar")) continue;
+                    int releaseType = f.optInt("releaseType", 1);
+                    String typeLabel = releaseType == 2 ? "beta" : releaseType == 3 ? "alpha" : "release";
+                    String fileId = f.has("id") ? String.valueOf(f.optLong("id")) : f.optString("id");
+                    String downloadUrl = f.optString("downloadUrl");
+                    if (downloadUrl == null || downloadUrl.trim().isEmpty() || "null".equalsIgnoreCase(downloadUrl.trim())) {
+                        downloadUrl = resolveCurseforgeDownloadUrl(projectId, fileId, fileName, curseforgeKey);
+                    }
+                    if (downloadUrl == null || downloadUrl.trim().isEmpty()) continue;
+                    ModFile mf = new ModFile();
+                    mf.url = downloadUrl;
+                    mf.filename = fileName;
+                    long size = f.optLong("fileLength", 0);
+                    if (size <= 0) size = f.optLong("fileSize", 0);
+                    mf.size = size;
+                    mf.primary = false;
+                    String displayName = f.optString("displayName");
+                    if (displayName == null || displayName.trim().isEmpty()) displayName = fileName;
+                    ModVersion mv = new ModVersion(displayName, typeLabel, Collections.singletonList(mf));
+                    result.add(mv);
+                }
+            }
+            Collections.sort(result, (a, b) -> typeRank(a.versionType) - typeRank(b.versionType));
+            return result;
+        }
+
         String json = get(MODRINTH_API + "/project/" + urlEncode(projectId) + "/version");
         JSONArray arr = new JSONArray(json);
         List<ModVersion> result = new ArrayList<>();
@@ -375,14 +662,40 @@ public class ModDownloadFragment extends Fragment {
             }
             result.add(mv);
         }
-        // prefer release first, stable sort
         Collections.sort(result, (a, b) -> typeRank(a.versionType) - typeRank(b.versionType));
         return result;
     }
 
+    private static String resolveCurseforgeDownloadUrl(String projectId, String fileId, String fileName, String apiKey) {
+        try {
+            String json = get(CURSEFORGE_API + "/mods/" + urlEncode(projectId) + "/files/" + urlEncode(fileId) + "/download-url", apiKey);
+            JSONObject obj = new JSONObject(json);
+            String data = obj.optString("data");
+            if (data != null && !data.trim().isEmpty() && !"null".equalsIgnoreCase(data.trim())) return data.trim();
+        } catch (Throwable ignored) {
+        }
+        try {
+            long id = Long.parseLong(fileId);
+            return String.format(Locale.US, "https://edge.forgecdn.net/files/%d/%d/%s",
+                    id / 1000, id % 1000, urlEncode(fileName));
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static int curseLoaderId(String loader) {
+        if (loader == null) return -1;
+        String l = loader.trim().toLowerCase(Locale.ROOT);
+        if ("forge".equals(l)) return 1;
+        if ("fabric".equals(l)) return 4;
+        if ("quilt".equals(l)) return 5;
+        if ("neoforge".equals(l)) return 6;
+        return -1;
+    }
+
     private static int typeRank(String t) {
         if (t == null) return 3;
-        String l = t.toLowerCase();
+        String l = t.toLowerCase(Locale.ROOT);
         if (l.equals("release")) return 0;
         if (l.equals("beta")) return 1;
         if (l.equals("alpha")) return 2;
@@ -390,7 +703,7 @@ public class ModDownloadFragment extends Fragment {
     }
 
     private static boolean matchesGame(JSONObject v, String mcVersion) {
-        if (mcVersion == null || mcVersion.isEmpty()) return true;
+        if (mcVersion == null || mcVersion.trim().isEmpty()) return true;
         JSONArray g = v.optJSONArray("game_versions");
         if (g == null) return false;
         for (int i = 0; i < g.length(); i++) {
@@ -400,7 +713,7 @@ public class ModDownloadFragment extends Fragment {
     }
 
     private static boolean matchesLoader(JSONObject v, String loader) {
-        if (loader == null || loader.isEmpty()) return true;
+        if (loader == null || loader.trim().isEmpty()) return true;
         JSONArray l = v.optJSONArray("loaders");
         if (l == null) return false;
         for (int i = 0; i < l.length(); i++) {
@@ -439,7 +752,7 @@ public class ModDownloadFragment extends Fragment {
             c.setRequestProperty("User-Agent", userAgent());
             int code = c.getResponseCode();
             if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
-            long total = (long) c.getContentLength();
+            long total = c.getContentLengthLong();
             InputStream in = c.getInputStream();
             FileOutputStream out = new FileOutputStream(temp);
             byte[] buf = new byte[32768];
@@ -456,9 +769,7 @@ public class ModDownloadFragment extends Fragment {
             out.close();
             in.close();
             c.disconnect();
-            // rename
             if (!temp.renameTo(target)) {
-                // fallback copy
                 java.io.FileInputStream fi = new java.io.FileInputStream(temp);
                 FileOutputStream fo = new FileOutputStream(target);
                 byte[] cb = new byte[32768];
@@ -502,7 +813,8 @@ public class ModDownloadFragment extends Fragment {
         String versionType;
         List<ModFile> files;
 
-        ModVersion() {}
+        ModVersion() {
+        }
 
         ModVersion(String number, String type, List<ModFile> files) {
             this.versionNumber = number;
@@ -521,7 +833,10 @@ public class ModDownloadFragment extends Fragment {
     // ---------------------------------------------------------------- adapter
 
     static class ModDownloadAdapter extends RecyclerView.Adapter<ModDownloadAdapter.VH> {
-        interface ClickListener { void onClick(ModHit hit); }
+        interface ClickListener {
+            void onClick(ModHit hit);
+        }
+
         private final Context context;
         private final ClickListener listener;
         private final List<ModHit> items = new ArrayList<>();
@@ -556,7 +871,6 @@ public class ModDownloadFragment extends Fragment {
             holder.author.setText(hit.author == null ? "" : hit.author);
             holder.description.setText(hit.description == null ? "" : hit.description);
             holder.downloads.setText(context.getString(R.string.mods_download_downloads, hit.downloads));
-            // icon
             holder.icon.setTag(hit.iconUrl);
             holder.icon.setImageResource(R.drawable.ic_menu_mods);
             if (hit.iconUrl != null && !hit.iconUrl.isEmpty()) {
@@ -575,18 +889,22 @@ public class ModDownloadFragment extends Fragment {
                                 if (url.equals(holder.icon.getTag())) holder.icon.setImageBitmap(bmp);
                             });
                         }
-                    } catch (Throwable ignored) {}
+                    } catch (Throwable ignored) {
+                    }
                 });
             }
             holder.itemView.setOnClickListener(v -> listener.onClick(hit));
         }
 
         @Override
-        public int getItemCount() { return items.size(); }
+        public int getItemCount() {
+            return items.size();
+        }
 
         static class VH extends RecyclerView.ViewHolder {
             ImageView icon;
             TextView title, author, description, downloads;
+
             VH(View v) {
                 super(v);
                 icon = v.findViewById(R.id.item_mod_icon);
@@ -598,5 +916,7 @@ public class ModDownloadFragment extends Fragment {
         }
     }
 
-    static class IOExceptionWrapper { String error; }
+    static class IOExceptionWrapper {
+        String error;
+    }
 }
