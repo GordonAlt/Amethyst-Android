@@ -1,0 +1,5 @@
+exit=1
+412:/home/runner/work/Amethyst-Android/Amethyst-Android/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/ModDownloadFragment.java:1099: error: variable projectId is already defined in method fetchVersions(String,String,String,String,String)
+425:FAILURE: Build failed with an exception.
+427:* What went wrong:
+435:  /home/runner/work/Amethyst-Android/Amethyst-Android/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/ModDownloadFragment.java:1099: error: variable projectId is already defined in method fetchVersions(String,String,String,String,String)
