@@ -196,10 +196,9 @@ public class ModrinthApi implements ModpackApi{
                 modDownloader.submitDownload(indexFile.fileSize, indexFile.path, indexFile.hashes.sha1, indexFile.downloads);
             }
             modDownloader.awaitFinish(new DownloaderProgressWrapper(R.string.modpack_download_downloading_mods, ProgressLayout.INSTALL_MODPACK));
-            ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, 0, R.string.modpack_download_applying_overrides, 1, 2);
-            ZipUtils.zipExtract(modpackZipFile, "overrides/", instanceDestination);
-            ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, 50, R.string.modpack_download_applying_overrides, 2, 2);
-            ZipUtils.zipExtract(modpackZipFile, "client-overrides/", instanceDestination);
+            ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, 0, "Applying overrides 0%");
+            ZipUtils.zipExtract(modpackZipFile, new String[]{"overrides/", "client-overrides/"}, instanceDestination,
+                    pct -> ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, pct, "Applying overrides " + pct + "%"));
             return createInfo(modrinthIndex);
         }
     }

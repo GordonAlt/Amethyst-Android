@@ -20,6 +20,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.kdt.mcgui.MineButton;
+import com.kdt.mcgui.ProgressLayout;
 
 import net.kdt.pojavlaunch.PojavApplication;
 import net.kdt.pojavlaunch.R;
@@ -272,6 +273,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
         if (mContext == null || mContext.instanceDir == null) return;
         if (mGtnhButton != null) runOnUi(() -> mGtnhButton.setEnabled(false));
         PojavApplication.sExecutorService.execute(() -> {
+            ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK);
             try {
                 setGtnhState(getStringSafe(R.string.gtnh_status_checking), 0, true);
                 String json = null;
@@ -378,6 +380,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
                 setGtnhState(getStringSafe(R.string.gtnh_status_failed, msg), 0, false);
             } finally {
                 if (mGtnhButton != null) runOnUi(() -> mGtnhButton.setEnabled(true));
+                runOnUi(() -> ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK));
             }
         });
     }
