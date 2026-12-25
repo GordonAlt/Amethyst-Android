@@ -277,16 +277,46 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
         return sb.toString();
     }
 
-    private java.util.Set<String> getGtnhManifestModJars() {
-        java.util.Set<String> result = new java.util.HashSet<>();
+    private static java.util.Set<String> collectExpectedJarNamesFromZip(java.util.zip.ZipFile zf) {
+        java.util.Set<String> result = new java.util.LinkedHashSet<>();
+        try {
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> entries = zf.entries();
+            while (entries.hasMoreElements()) {
+                java.util.zip.ZipEntry e = entries.nextElement();
+                if (e.isDirectory()) continue;
+                String path = e.getName().replace('\\', '/');
+                if (!path.toLowerCase().endsWith(".jar")) continue;
+                if (path.startsWith("overrides/mods/") || path.startsWith("client-overrides/mods/")) {
+                    result.add(path.substring(path.lastIndexOf('/') + 1));
+                }
+            }
+            if (result.isEmpty() && zf.getEntry("modrinth.index.json") != null) {
+                net.kdt.pojavlaunch.modloaders.modpacks.models.ModrinthIndex idx =
+                    net.kdt.pojavlaunch.Tools.GLOBAL_GSON.fromJson(
+                        net.kdt.pojavlaunch.Tools.read(net.kdt.pojavlaunch.utils.ZipUtils.getEntryStream(zf, "modrinth.index.json")),
+                        net.kdt.pojavlaunch.modloaders.modpacks.models.ModrinthIndex.class);
+                if (idx != null && idx.files != null) {
+                    for (net.kdt.pojavlaunch.modloaders.modpacks.models.ModrinthIndex.ModrinthIndexFile f : idx.files) {
+                        if (f == null || f.path == null) continue;
+                        String pl = f.path.replace('\\', '/');
+                        if (!pl.toLowerCase().endsWith(".jar")) continue;
+                        if (pl.startsWith("mods/")) result.add(pl.substring(pl.lastIndexOf('/') + 1));
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return result;
+    }
+
+    private java.util.Set<String> getGtnhExpectedJarNames() {
+        java.util.Set<String> result = new java.util.LinkedHashSet<>();
         try {
             if (mContext != null && mContext.metadata != null && mContext.metadata.packFiles != null) {
                 for (String p : mContext.metadata.packFiles) {
                     if (p == null) continue;
                     String pl = p.replace('\\', '/');
-                    if (!pl.startsWith("mods/")) continue;
-                    if (!pl.toLowerCase().endsWith(".jar")) continue;
-                    result.add(pl.substring(pl.lastIndexOf('/') + 1));
+                    String name = pl.substring(pl.lastIndexOf('/') + 1);
+                    if (name.toLowerCase().endsWith(".jar")) result.add(name);
                 }
             }
             if (result.isEmpty()) {
@@ -295,26 +325,32 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
                     File cached = new File(net.kdt.pojavlaunch.Tools.DIR_CACHE, "gtnh_mobile_" + ver + ".mrpack");
                     if (cached.isFile()) {
                         try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(cached)) {
-                            if (zf.getEntry("modrinth.index.json") != null) {
-                                net.kdt.pojavlaunch.modloaders.modpacks.models.ModrinthIndex idx =
-                                    net.kdt.pojavlaunch.Tools.GLOBAL_GSON.fromJson(
-                                        net.kdt.pojavlaunch.Tools.read(net.kdt.pojavlaunch.utils.ZipUtils.getEntryStream(zf, "modrinth.index.json")),
-                                        net.kdt.pojavlaunch.modloaders.modpacks.models.ModrinthIndex.class);
-                                if (idx != null && idx.files != null) {
-                                    for (net.kdt.pojavlaunch.modloaders.modpacks.models.ModrinthIndex.ModrinthIndexFile f : idx.files) {
-                                        if (f == null || f.path == null) continue;
-                                        String pl = f.path.replace('\\', '/');
-                                        if (!pl.startsWith("mods/") || !pl.toLowerCase().endsWith(".jar")) continue;
-                                        result.add(pl.substring(pl.lastIndexOf('/') + 1));
-                                    }
-                                }
-                            }
+                            result.addAll(collectExpectedJarNamesFromZip(zf));
                         }
                     }
                 }
             }
         } catch (Throwable ignored) {}
         return result;
+    }
+
+    private static String packKey(String fileName) {
+        if (fileName == null) return "";
+        String name = fileName;
+        int dot = name.toLowerCase().lastIndexOf(".jar");
+        if (dot >= 0) name = name.substring(0, dot);
+        int cut = name.length();
+        for (int i = 0; i < name.length(); i++) {
+            char c = name.charAt(i);
+            if (c == '-' || c == '_' || c == '[' || c == ' ') { cut = i; break; }
+        }
+        name = name.substring(0, cut);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < name.length(); i++) {
+            char c = Character.toLowerCase(name.charAt(i));
+            if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) sb.append(c);
+        }
+        return sb.toString();
     }
 
     private void cleanDuplicateGtnhMods() {
@@ -325,17 +361,17 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
                 File modsDir = new File(mContext.instanceDir, "mods");
                 File[] files = modsDir.listFiles();
                 if (files == null) return;
-                java.util.Set<String> manifestJars = getGtnhManifestModJars();
-                if (manifestJars.isEmpty()) return;
-                java.util.Set<String> manifestBases = new java.util.HashSet<>();
-                for (String j : manifestJars) manifestBases.add(modBaseName(j));
+                java.util.Set<String> expected = getGtnhExpectedJarNames();
+                if (expected.isEmpty()) return;
+                java.util.Set<String> expectedKeys = new java.util.HashSet<>();
+                for (String name : expected) expectedKeys.add(packKey(name));
                 for (File f : files) {
                     if (f == null || !f.isFile()) continue;
                     String name = f.getName();
                     if (!name.toLowerCase().endsWith(".jar")) continue;
-                    if (manifestJars.contains(name)) continue;
-                    String base = modBaseName(name);
-                    if (base.isEmpty() || !manifestBases.contains(base)) continue;
+                    if (expected.contains(name)) continue;
+                    String key = packKey(name);
+                    if (key.isEmpty() || !expectedKeys.contains(key)) continue;
                     try {
                         boolean ok = f.delete();
                         System.out.println("Removed stale duplicate mod: " + name + " (deleted=" + ok + ")");
@@ -343,6 +379,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
                         if (disabled.isFile()) disabled.delete();
                     } catch (Throwable ignored) {}
                 }
+                runOnUi(() -> loadMods());
             } catch (Throwable ignored) {}
         });
     }
@@ -480,19 +517,11 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
                 });
 
                 setGtnhState(getStringSafe(R.string.gtnh_status_installing), 100, true);
+                java.util.Set<String> expectedJarNames = new java.util.LinkedHashSet<>();
                 java.util.Set<String> newPackFiles = new java.util.HashSet<>();
                 try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(mrpackFile)) {
-                    if (zf.getEntry("modrinth.index.json") != null) {
-                        net.kdt.pojavlaunch.modloaders.modpacks.models.ModrinthIndex idx =
-                            net.kdt.pojavlaunch.Tools.GLOBAL_GSON.fromJson(
-                                net.kdt.pojavlaunch.Tools.read(net.kdt.pojavlaunch.utils.ZipUtils.getEntryStream(zf, "modrinth.index.json")),
-                                net.kdt.pojavlaunch.modloaders.modpacks.models.ModrinthIndex.class);
-                        if (idx != null && idx.files != null) {
-                            for (net.kdt.pojavlaunch.modloaders.modpacks.models.ModrinthIndex.ModrinthIndexFile f : idx.files) {
-                                if (f != null && f.path != null) newPackFiles.add(f.path);
-                            }
-                        }
-                    }
+                    expectedJarNames.addAll(collectExpectedJarNamesFromZip(zf));
+                    for (String name : expectedJarNames) newPackFiles.add("mods/" + name);
                 } catch (Throwable ignored) {}
                 try {
                     net.kdt.pojavlaunch.modloaders.modpacks.ModUpdateChecker.removeStalePackMods(mContext.instanceDir, newPackFiles);
