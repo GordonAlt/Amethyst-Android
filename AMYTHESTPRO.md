@@ -13,4 +13,5 @@ Side-by-side test build of Amethyst (package org.angelauramc.amethyst.pro, label
 - Build 62: Add mods now works with CurseForge too, with your key built in. New filters choose the platform (Modrinth or CurseForge), the loader (All, Fabric, Forge, NeoForge, Quilt) and the Minecraft version, and the list updates as you change them.
 
 - Build 70: the dependency window is in. When a mod needs other mods, a window lists them first, each with its own Download button, then the main mod's Download unlocks.
-- Latest: new search bar at the top of the installed mod list, the loader and version filters in Add mods are now bars that match the Modrinth and CurseForge buttons, and the sustained performance switch in the video settings now toggles.
+- Build 76: new search bar at the top of the installed mod list, the loader and version filters in Add mods are now bars that match the Modrinth and CurseForge buttons, and the sustained performance switch in the video settings now toggles.
+- Latest: the button icon picker now has 242 more pixel-art icons, sorted by category and searchable by name, for 393 icons in total.
