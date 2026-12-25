@@ -7,6 +7,7 @@ import static org.lwjgl.glfw.CallbackBridge.sendMouseButton;
 import android.annotation.SuppressLint;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.graphics.Paint;
 import android.util.Log;
 import android.util.TypedValue;
@@ -33,6 +34,8 @@ import org.lwjgl.glfw.CallbackBridge;
 public class ControlButton extends TextView implements ControlInterface {
     private final Paint mRectPaint = new Paint();
     protected ControlData mProperties;
+    private Drawable mIconDrawable;
+    private String mLoadedIcon = "";
     private final ControlLayout mControlLayout;
 
     /* Cache value from the ControlData radius for drawing purposes */
@@ -70,6 +73,7 @@ public class ControlButton extends TextView implements ControlInterface {
     public void setProperties(ControlData properties, boolean changePos) {
         mProperties = properties;
         ControlInterface.super.setProperties(properties, changePos);
+        updateIconDrawable();
         mComputedRadius = ControlInterface.super.computeCornerRadius(mProperties.cornerRadius);
 
         if (mProperties.isToggle) {
@@ -98,6 +102,12 @@ public class ControlButton extends TextView implements ControlInterface {
                 mRectPaint.setColor(Color.WHITE);
                 mRectPaint.setAlpha(70);
             }
+        } else if (mIconDrawable != null) {
+            setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
+            setPadding(2, 2, 2, (int) Tools.dpToPx(4));
+            setMaxLines(1);
+            setEllipsize(android.text.TextUtils.TruncateAt.END);
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
         } else {
             setGravity(Gravity.CENTER);
             setPadding(4, 4, 4, 4);
@@ -107,10 +117,47 @@ public class ControlButton extends TextView implements ControlInterface {
         }
     }
 
+    private void updateIconDrawable() {
+        mIconDrawable = null;
+        mLoadedIcon = mProperties == null || mProperties.icon == null ? "" : mProperties.icon;
+        if (mLoadedIcon.isEmpty()) return;
+        int resId = getResources().getIdentifier("ic_btn_" + mLoadedIcon, "drawable", getContext().getPackageName());
+        if (resId == 0) return;
+        try {
+            mIconDrawable = getResources().getDrawable(resId, getContext().getTheme()).mutate();
+        } catch (Throwable ignored) {
+            mIconDrawable = null;
+        }
+    }
+
+    private void drawChosenIcon(Canvas canvas) {
+        if (mIconDrawable == null || getWidth() <= 0 || getHeight() <= 0) return;
+        int intrinsicWidth = mIconDrawable.getIntrinsicWidth();
+        int intrinsicHeight = mIconDrawable.getIntrinsicHeight();
+        if (intrinsicWidth <= 0) intrinsicWidth = 1;
+        if (intrinsicHeight <= 0) intrinsicHeight = 1;
+        float maxSize = Math.min(getWidth(), getHeight()) * (ControlTheme.isThemed() ? 0.58f : 0.72f);
+        float scale = Math.min(maxSize / intrinsicWidth, maxSize / intrinsicHeight);
+        int drawWidth = Math.max(1, Math.round(intrinsicWidth * scale));
+        int drawHeight = Math.max(1, Math.round(intrinsicHeight * scale));
+        int left = (getWidth() - drawWidth) / 2;
+        int top;
+        if (ControlTheme.isThemed()) {
+            top = Math.max(Math.round(getHeight() * 0.05f), Math.round((getHeight() * 0.72f - drawHeight) / 2f));
+        } else {
+            top = (getHeight() - drawHeight) / 2;
+        }
+        mIconDrawable.setBounds(left, top, left + drawWidth, top + drawHeight);
+        mIconDrawable.draw(canvas);
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
-        if (ControlTheme.isThemed()) {
+        if (ControlTheme.isThemed() && (mProperties.icon == null || mProperties.icon.isEmpty())) {
             ControlTheme.drawIcon(canvas, getContext(), mProperties, getWidth(), getHeight());
+        }
+        if (mIconDrawable != null) {
+            drawChosenIcon(canvas);
         }
         super.onDraw(canvas);
         if (mIsToggled || (!mProperties.isToggle && isActivated())) {

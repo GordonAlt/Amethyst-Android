@@ -58,6 +58,8 @@ public class ControlData {
     public String dynamicX, dynamicY;
     public boolean isToggle, passThruEnabled;
     public String name;
+    // Per-button icon chosen by the user. Empty keeps the old look.
+    public String icon = "";
     public int[] keycodes;      //Should store up to 4 keys
     public float opacity;       //Alpha value from 0 to 1;
     public int bgColor;
@@ -153,7 +155,16 @@ public class ControlData {
                 controlData.isSwipeable,
                 controlData.passThruEnabled
         );
+        this.icon = controlData.icon == null ? "" : controlData.icon;
     }
+
+    /**
+     * The 151 button icons that can be chosen for a control, in picker order.
+     * They are loaded by name with getIdentifier("ic_btn_" + name, "drawable", packageName).
+     */
+    public static final String[] BUTTON_ICON_NAMES = new String[] {
+        "ok", "arrow_up", "arrow_down", "arrow_left", "arrow_right", "arrow_up_line", "arrow_down_line", "arrow_up_line_top", "cross_move", "cross_move_alt", "more", "sword", "axe", "pickaxe", "shovel", "hoe", "bow", "arrow", "hand", "sneak", "sprint", "arrow_down_small", "arrow_up_small", "bookshelf", "furnace", "enchanting_table", "slime", "shield", "pause_bars", "gear", "cross", "check", "question", "exclamation", "chest", "stone", "plus", "eye", "paper", "compass", "pin", "book", "armor", "bed", "door", "sign", "bucket", "water_bucket", "lava_bucket", "barrier", "star_yellow", "check_green", "cross_red", "arrow_up_green", "arrow_down_red", "check_green_square", "star_yellow_filled", "star_grey", "gold_ingot", "emerald", "diamond", "iron_ingot", "gold_bar", "cross_red_square", "chat", "mic_off", "mic", "mic_off_alt", "video", "players", "key", "speaker", "speaker_low", "speaker_high", "speaker_high_alt", "speaker_mute", "chat_alt", "chat_alt2", "mic_alt", "battery", "folder", "document", "monitor", "sliders", "upload", "download", "share", "refresh", "power", "power_red", "paperclip", "trash", "moon", "cloud", "apple", "potion_red", "potion_purple", "lantern", "sun", "potion_green", "snowflake", "campfire", "drop", "barrier_red", "face_steve", "face_creeper", "face_enderman", "face_pig", "face_cow", "face_sheep", "face_wolf", "face_cat", "face_villager", "face_witch", "face_golem", "pumpkin", "spawn_egg", "play", "fast_forward", "flag", "enter", "rewind", "diamond_shape", "arrow_up_thick", "arrow_down_thick", "arrow_left_thick", "rotate", "loop", "pause", "stop", "record", "agent", "agent_alt", "attack", "backward", "backward_alt", "box_exit", "box_ride", "chat_bubble", "chat_bubble_alt", "dismount", "corner_down_left", "corner_down_right", "dpad", "emote", "emote_alt", "fly", "fly_down", "fly_up", "ascend", "descend"
+    };
 
     public static ControlData[] getSpecialButtons() {
         if (SPECIAL_BUTTONS == null) {

@@ -8,12 +8,20 @@ import static net.kdt.pojavlaunch.Tools.currentDisplayMetrics;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
+import android.widget.BaseAdapter;
+import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.GridView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.SeekBar;
 import android.widget.Spinner;
 import android.widget.Switch;
@@ -34,6 +42,8 @@ import net.kdt.pojavlaunch.utils.interfaces.SimpleItemSelectedListener;
 import net.kdt.pojavlaunch.utils.interfaces.SimpleSeekBarListener;
 import net.kdt.pojavlaunch.utils.interfaces.SimpleTextWatcher;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class EditControlSideDialog extends SideDialogView {
@@ -70,6 +80,7 @@ public class EditControlSideDialog extends SideDialogView {
     private ArrayAdapter<String> mAdapter;
     private List<String> mSpecialArray;
     private CheckBox mDisplayInGameCheckbox, mDisplayInMenuCheckbox;
+    private Button mIconPickerButton;
     private ControlInterface mCurrentlyEditedButton;
     // Decorative textviews
     private TextView mOrientationTextView, mMappingTextView, mNameTextView,
@@ -177,6 +188,11 @@ public class EditControlSideDialog extends SideDialogView {
 
         mDisplayInGameCheckbox.setChecked(data.displayInGame);
         mDisplayInMenuCheckbox.setChecked(data.displayInMenu);
+
+        if (mIconPickerButton != null) {
+            mIconPickerButton.setText(data.icon == null || data.icon.isEmpty()
+                    ? "Icon: none" : "Icon: " + data.icon);
+        }
 
         for (int i = 0; i < data.keycodes.length; i++) {
             if (data.keycodes[i] < 0) {
@@ -318,6 +334,8 @@ public class EditControlSideDialog extends SideDialogView {
         mCornerRadiusPercentTextView = mDialogContent.findViewById(R.id.editCornerRadius_textView_percent);
         mDisplayInGameCheckbox = mDialogContent.findViewById(R.id.visibility_game_checkbox);
         mDisplayInMenuCheckbox = mDialogContent.findViewById(R.id.visibility_menu_checkbox);
+        mIconPickerButton = mDialogContent.findViewById(R.id.editIcon_button);
+        if (mIconPickerButton != null) mIconPickerButton.setOnClickListener(v -> showIconPicker());
 
         //Decorative stuff
         mMappingTextView = mDialogContent.findViewById(R.id.editMapping_textView);
@@ -473,6 +491,139 @@ public class EditControlSideDialog extends SideDialogView {
             });
             appearColor(isAtRight(), mCurrentlyEditedButton.getProperties().bgColor);
         });
+    }
+
+    private void showIconPicker() {
+        Context context = mDialogContent.getContext();
+        String current = "";
+        if (mCurrentlyEditedButton != null && mCurrentlyEditedButton.getProperties().icon != null) {
+            current = mCurrentlyEditedButton.getProperties().icon;
+        }
+        final List<String> allNames = new ArrayList<>(Arrays.asList(ControlData.BUTTON_ICON_NAMES));
+        final List<String> filtered = new ArrayList<>(allNames);
+
+        LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) Tools.dpToPx(8);
+        container.setPadding(pad, pad, pad, pad);
+
+        EditText search = new EditText(context);
+        search.setHint("Search icons");
+        container.addView(search, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        GridView grid = new GridView(context);
+        grid.setNumColumns(4);
+        grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+        grid.setVerticalSpacing((int) Tools.dpToPx(8));
+        grid.setHorizontalSpacing((int) Tools.dpToPx(8));
+        container.addView(grid, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, (int) Tools.dpToPx(360)));
+
+        BaseAdapter adapter = new BaseAdapter() {
+            @Override
+            public int getCount() {
+                return filtered.size() + 1;
+            }
+
+            @Override
+            public Object getItem(int position) {
+                return position == 0 ? "" : filtered.get(position - 1);
+            }
+
+            @Override
+            public long getItemId(int position) {
+                return position;
+            }
+
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                LinearLayout tile = new LinearLayout(context);
+                tile.setOrientation(LinearLayout.VERTICAL);
+                tile.setGravity(android.view.Gravity.CENTER);
+                int tilePad = (int) Tools.dpToPx(4);
+                tile.setPadding(tilePad, tilePad, tilePad, tilePad);
+
+                ImageView imageView = new ImageView(context);
+                int iconSize = (int) Tools.dpToPx(40);
+                LinearLayout.LayoutParams imageParams = new LinearLayout.LayoutParams(iconSize, iconSize);
+                imageView.setLayoutParams(imageParams);
+                imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+
+                TextView label = new TextView(context);
+                label.setTextSize(9f);
+                label.setGravity(android.view.Gravity.CENTER);
+
+                if (position == 0) {
+                    imageView.setImageResource(android.R.drawable.ic_menu_close_clear_cancel);
+                    label.setText("No icon");
+                } else {
+                    String name = filtered.get(position - 1);
+                    int resId = context.getResources().getIdentifier("ic_btn_" + name, "drawable", context.getPackageName());
+                    if (resId != 0) {
+                        try {
+                            Drawable drawable = context.getResources().getDrawable(resId, context.getTheme());
+                            imageView.setImageDrawable(drawable);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    label.setText(name);
+                }
+
+                String tileName = position == 0 ? "" : filtered.get(position - 1);
+                if (tileName.equals(current)) {
+                    tile.setBackgroundColor(0x663DDC84);
+                }
+
+                tile.addView(imageView);
+                tile.addView(label);
+                return tile;
+            }
+        };
+        grid.setAdapter(adapter);
+
+        AlertDialog dialog = new AlertDialog.Builder(context)
+                .setTitle("Button icon")
+                .setView(container)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+
+        grid.setOnItemClickListener((parent, view, position, id) -> {
+            String selected = position == 0 ? "" : filtered.get(position - 1);
+            if (mCurrentlyEditedButton != null) {
+                mCurrentlyEditedButton.getProperties().icon = selected;
+                if (mIconPickerButton != null) {
+                    mIconPickerButton.setText(selected.isEmpty() ? "Icon: none" : "Icon: " + selected);
+                }
+                mCurrentlyEditedButton.getControlView().invalidate();
+                mCurrentlyEditedButton.setProperties(mCurrentlyEditedButton.getProperties(), false);
+            }
+            dialog.dismiss();
+        });
+
+        search.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                String query = s.toString().toLowerCase();
+                filtered.clear();
+                for (String name : allNames) {
+                    if (query.isEmpty() || name.toLowerCase().contains(query)) {
+                        filtered.add(name);
+                    }
+                }
+                adapter.notifyDataSetChanged();
+            }
+        });
+
+        dialog.show();
     }
 
     private float safeParseFloat(String string) {

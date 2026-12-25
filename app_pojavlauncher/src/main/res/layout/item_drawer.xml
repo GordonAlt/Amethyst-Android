@@ -3,7 +3,7 @@
     android:id="@+id/drawer_item_text"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/launcher_nav_background"
+    android:background="@drawable/launcher_pref_card"
     android:drawablePadding="@dimen/_10sdp"
     android:gravity="center_vertical"
     android:minHeight="@dimen/_44sdp"

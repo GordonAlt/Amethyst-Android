@@ -1,5 +1,7 @@
 package net.kdt.pojavlaunch.utils;
 
+import android.graphics.RenderEffect;
+import android.os.Build;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
@@ -16,6 +18,15 @@ public final class AnimUtils {
     public static final long DURATION_LONG = 380L;
 
     private AnimUtils() {}
+
+    /** Apply a blur effect where the platform supports it (Android 12+). */
+    public static void applyFrostedGlass(View view, float radius) {
+        if (view == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
+        try {
+            view.setRenderEffect(RenderEffect.createBlurEffect(radius, radius, android.graphics.Shader.TileMode.CLAMP));
+        } catch (Throwable ignored) {
+        }
+    }
 
     public static Interpolator spring() {
         return new OvershootInterpolator(1.35f);

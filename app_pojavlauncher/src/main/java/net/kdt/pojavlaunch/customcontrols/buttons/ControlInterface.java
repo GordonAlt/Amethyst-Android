@@ -96,8 +96,8 @@ public interface ControlInterface extends View.OnLongClickListener, GrabListener
     @CallSuper
     default void setProperties(ControlData properties, boolean changePos) {
         if (changePos) {
-            getControlView().setX(properties.insertDynamicPos(getProperties().dynamicX));
-            getControlView().setY(properties.insertDynamicPos(getProperties().dynamicY));
+            getControlView().setX(properties.insertDynamicPos(properties.dynamicX));
+            getControlView().setY(properties.insertDynamicPos(properties.dynamicY));
         }
 
         // Recycle layout params

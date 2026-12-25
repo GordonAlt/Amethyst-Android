@@ -8,10 +8,17 @@ import static net.kdt.pojavlaunch.Tools.runOnUiThread;
 import static net.kdt.pojavlaunch.Tools.shareLog;
 
 import android.content.Intent;
+import android.graphics.Matrix;
+import android.graphics.SurfaceTexture;
 import android.graphics.Typeface;
+import android.media.MediaPlayer;
+import android.view.TextureView;
+import android.view.ViewGroup;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageButton;
+
+import android.view.Surface;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -36,12 +43,16 @@ import net.kdt.pojavlaunch.utils.AnimUtils;
 import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
 import net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile;
 
+import android.content.res.AssetFileDescriptor;
 import java.io.File;
+import java.io.IOException;
 
 public class MainMenuFragment extends Fragment {
     public static final String TAG = "MainMenuFragment";
 
     private mcVersionSpinner mVersionSpinner;
+    private TextureView mBackgroundVideo;
+    private MediaPlayer mMediaPlayer;
 
     public MainMenuFragment(){
         super(R.layout.fragment_launcher);
@@ -64,6 +75,55 @@ public class MainMenuFragment extends Fragment {
         final ImageButton editProfileButton = view.findViewById(R.id.edit_profile_button);
         final View playButton = view.findViewById(R.id.play_button);
         mVersionSpinner = view.findViewById(R.id.mc_version_spinner);
+        final ViewGroup heroContainer = view.findViewById(R.id.hero_container);
+        if (heroContainer != null) {
+            mBackgroundVideo = new TextureView(requireContext());
+            mBackgroundVideo.setAlpha(0f);
+            heroContainer.addView(mBackgroundVideo, 0,
+                    new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            mBackgroundVideo.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
+                @Override
+                public void onSurfaceTextureAvailable(SurfaceTexture surface, int width, int height) {
+                    try {
+                        MediaPlayer player = new MediaPlayer();
+                        AssetFileDescriptor afd = requireContext().getResources().openRawResourceFd(R.raw.bg_loop);
+                        player.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+                        afd.close();
+                        player.setSurface(new Surface(surface));
+                        player.setLooping(true);
+                        player.setVolume(0f, 0f);
+                        player.setOnPreparedListener(prepared -> {
+                            mBackgroundVideo.post(() -> adjustBackgroundVideoTransform(prepared.getVideoWidth(), prepared.getVideoHeight()));
+                            prepared.start();
+                            mBackgroundVideo.animate().alpha(1f).setDuration(400).start();
+                        });
+                        player.prepareAsync();
+                        mMediaPlayer = player;
+                    } catch (Throwable ignored) {
+                    }
+                }
+
+                @Override
+                public void onSurfaceTextureSizeChanged(SurfaceTexture surface, int width, int height) {
+                    if (mMediaPlayer != null) {
+                        adjustBackgroundVideoTransform(mMediaPlayer.getVideoWidth(), mMediaPlayer.getVideoHeight());
+                    }
+                }
+
+                @Override
+                public boolean onSurfaceTextureDestroyed(SurfaceTexture surface) {
+                    if (mMediaPlayer != null) {
+                        mMediaPlayer.release();
+                        mMediaPlayer = null;
+                    }
+                    return true;
+                }
+
+                @Override
+                public void onSurfaceTextureUpdated(SurfaceTexture surface) {
+                }
+            });
+        }
         final TextView heroTitle = view.findViewById(R.id.hero_title);
         final TextView playStatus = view.findViewById(R.id.play_status);
 
@@ -177,6 +237,48 @@ public class MainMenuFragment extends Fragment {
         AnimUtils.fadeSlideIn(playStatus, 3);
         AnimUtils.fadeSlideIn(newsButton, 4);
         AnimUtils.fadeSlideIn(discordButton, 5);
+    }
+
+    private void adjustBackgroundVideoTransform(int videoWidth, int videoHeight) {
+        if (mBackgroundVideo == null) return;
+        int viewWidth = mBackgroundVideo.getWidth();
+        int viewHeight = mBackgroundVideo.getHeight();
+        if (videoWidth <= 0 || videoHeight <= 0 || viewWidth <= 0 || viewHeight <= 0) return;
+        float scaleX = (float) viewWidth / videoWidth;
+        float scaleY = (float) viewHeight / videoHeight;
+        float scale = Math.max(scaleX, scaleY);
+        float scaledWidth = videoWidth * scale;
+        float scaledHeight = videoHeight * scale;
+        float dx = (viewWidth - scaledWidth) / 2f;
+        float dy = (viewHeight - scaledHeight) / 2f;
+        Matrix matrix = new Matrix();
+        matrix.setScale(scale, scale);
+        matrix.postTranslate(dx, dy);
+        mBackgroundVideo.setTransform(matrix);
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        if (mMediaPlayer != null) {
+            try {
+                if (mMediaPlayer.isPlaying()) mMediaPlayer.pause();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (mMediaPlayer != null) {
+            try {
+                mMediaPlayer.release();
+            } catch (Throwable ignored) {
+            }
+            mMediaPlayer = null;
+        }
+        mBackgroundVideo = null;
+        super.onDestroyView();
     }
 
     private File getCurrentProfileDirectory() {

@@ -22,15 +22,21 @@
 			app:layout_constraintTop_toTopOf="parent" />
 
 		<TextView
-			android:layout_width="wrap_content"
+			android:layout_width="0dp"
 			android:layout_height="wrap_content"
-			android:background="#CC1B1C1F"
-			android:paddingHorizontal="8dp"
-			android:paddingVertical="2dp"
+			android:layout_marginStart="@dimen/_52sdp"
+			android:layout_marginTop="@dimen/_4sdp"
+			android:layout_marginEnd="@dimen/_8sdp"
+			android:background="@drawable/launcher_dropdown_row"
+			android:ellipsize="none"
+			android:maxLines="2"
+			android:paddingHorizontal="@dimen/_8sdp"
+			android:paddingVertical="@dimen/_4sdp"
 			android:text="@string/hint_control_mapping"
 			android:textColor="@color/primary_text"
 			android:textSize="@dimen/_8ssp"
 			app:layout_constraintEnd_toEndOf="parent"
+			app:layout_constraintStart_toStartOf="parent"
 			app:layout_constraintTop_toTopOf="parent" />
 
 		<net.kdt.pojavlaunch.customcontrols.ControlLayout
@@ -42,13 +48,13 @@
 
 	<ListView
 		android:id="@+id/customctrl_navigation_view"
-		android:layout_width="240dp"
+		android:layout_width="260dp"
 		android:layout_height="match_parent"
 		android:layout_gravity="end"
-		android:background="@color/mc_sidebar"
-		android:divider="#FF2A2B2F"
-		android:dividerHeight="1dp"
+		android:background="@drawable/background_bottom_sheet"
+		android:divider="@android:color/transparent"
+		android:dividerHeight="@dimen/_4sdp"
 		android:fitsSystemWindows="false"
-		android:padding="8dp" />
+		android:padding="@dimen/_8sdp" />
 
 </androidx.drawerlayout.widget.DrawerLayout>
