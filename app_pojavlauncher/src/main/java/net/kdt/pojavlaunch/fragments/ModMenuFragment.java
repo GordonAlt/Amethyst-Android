@@ -2,8 +2,11 @@ package net.kdt.pojavlaunch.fragments;
 
 import android.content.Context;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -34,6 +37,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Mod manager + modpack update checker for the currently selected profile.
@@ -55,6 +59,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
     private MineButton mUpdateButton;
     private MineButton mAddModsButton;
     private RecyclerView mRecyclerView;
+    private EditText mSearchEdit;
     private View mPackCard;
 
     private ModUpdateChecker.PackUpdateResult mPackUpdate;
@@ -80,6 +85,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
         mUpdateButton = view.findViewById(R.id.pack_update_button);
         mAddModsButton = view.findViewById(R.id.add_mods_button);
         mRecyclerView = view.findViewById(R.id.mod_menu_list);
+        mSearchEdit = view.findViewById(R.id.mod_menu_search);
         mPackCard = view.findViewById(R.id.mod_menu_pack_card);
 
         ImageButton backButton = view.findViewById(R.id.mod_menu_back);
@@ -98,6 +104,21 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
         mRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         mRecyclerView.setItemAnimator(new DefaultItemAnimator());
         mRecyclerView.setAdapter(mAdapter);
+
+        mSearchEdit.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                applyFilter();
+            }
+        });
 
         mUpdateButton.setVisibility(View.GONE);
         mPackProgress.setVisibility(View.GONE);
@@ -155,17 +176,34 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
             runOnUi(() -> {
                 mMods.clear();
                 mMods.addAll(result);
-                mAdapter.submitList(new ArrayList<>(result));
-                updateEmptyState();
+                applyFilter();
             });
         });
     }
 
-    private void updateEmptyState() {
-        if (mMods.isEmpty()) {
+    private void applyFilter() {
+        String query = mSearchEdit == null ? "" : mSearchEdit.getText().toString().trim().toLowerCase(Locale.ROOT);
+        List<ModEntry> filtered = new ArrayList<>();
+        for (ModEntry mod : mMods) {
+            String name = mod.displayName == null ? "" : mod.displayName.toLowerCase(Locale.ROOT);
+            String file = mod.fileName == null ? "" : mod.fileName.toLowerCase(Locale.ROOT);
+            if (query.isEmpty() || name.contains(query) || file.contains(query)) {
+                filtered.add(mod);
+            }
+        }
+        mAdapter.submitList(new ArrayList<>(filtered));
+        updateEmptyState(filtered, query.isEmpty());
+    }
+
+    private void updateEmptyState(List<ModEntry> displayed, boolean showOriginalEmpty) {
+        if (displayed.isEmpty()) {
             mRecyclerView.setVisibility(View.GONE);
             mEmptyView.setVisibility(View.VISIBLE);
-            mEmptyView.setText(mContext.modsDir.isDirectory() ? R.string.mods_empty_none : R.string.mods_empty_folder);
+            if (showOriginalEmpty) {
+                mEmptyView.setText(mContext.modsDir.isDirectory() ? R.string.mods_empty_none : R.string.mods_empty_folder);
+            } else {
+                mEmptyView.setText(R.string.mods_empty_none);
+            }
             AnimUtils.fadeSlideIn(mEmptyView, 1);
         } else {
             mEmptyView.setVisibility(View.GONE);

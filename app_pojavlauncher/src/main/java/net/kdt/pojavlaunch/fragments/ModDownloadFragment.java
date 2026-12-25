@@ -5,8 +5,11 @@ import android.content.DialogInterface;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.EditText;
@@ -141,7 +144,21 @@ public class ModDownloadFragment extends Fragment {
         mSelectedVersion = mContext.getMcVersion();
         if (mSelectedVersion == null || mSelectedVersion.trim().isEmpty()) mSelectedVersion = anyVersionLabel;
 
-        mLoaderAdapter = new SimpleArrayAdapter<>(new ArrayList<>(loaderItems));
+        mLoaderAdapter = new SimpleArrayAdapter<String>(new ArrayList<>(loaderItems)) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                View view = super.getView(position, convertView, parent);
+                if (view instanceof TextView) {
+                    TextView text = (TextView) view;
+                    text.setTextColor(ContextCompat.getColor(requireContext(), R.color.primary_text));
+                    text.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                            getResources().getDimension(R.dimen._10ssp));
+                    text.setSingleLine(true);
+                    text.setEllipsize(TextUtils.TruncateAt.END);
+                }
+                return view;
+            }
+        };
         mLoaderSpinner.setAdapter(mLoaderAdapter);
         setSpinnerSelection(mLoaderSpinner, mSelectedLoader);
 
@@ -149,7 +166,21 @@ public class ModDownloadFragment extends Fragment {
         initialVersions.add(anyVersionLabel);
         if (!mSelectedVersion.equals(anyVersionLabel) && !initialVersions.contains(mSelectedVersion))
             initialVersions.add(mSelectedVersion);
-        mVersionAdapter = new SimpleArrayAdapter<>(initialVersions);
+        mVersionAdapter = new SimpleArrayAdapter<String>(initialVersions) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                View view = super.getView(position, convertView, parent);
+                if (view instanceof TextView) {
+                    TextView text = (TextView) view;
+                    text.setTextColor(ContextCompat.getColor(requireContext(), R.color.primary_text));
+                    text.setTextSize(TypedValue.COMPLEX_UNIT_PX,
+                            getResources().getDimension(R.dimen._10ssp));
+                    text.setSingleLine(true);
+                    text.setEllipsize(TextUtils.TruncateAt.END);
+                }
+                return view;
+            }
+        };
         mVersionSpinner.setAdapter(mVersionAdapter);
         setSpinnerSelection(mVersionSpinner, mSelectedVersion);
 
@@ -891,6 +922,11 @@ public class ModDownloadFragment extends Fragment {
         return sb.toString();
     }
 
+    @Override
+    public void onClick(ModHit hit) {
+        openVersionSheet(hit);
+    }
+
     // ---------------------------------------------------------------- network helpers
 
     private static String userAgent() {
@@ -1096,10 +1132,10 @@ public class ModDownloadFragment extends Fragment {
                     JSONObject depObj = mrDeps.optJSONObject(d);
                     if (depObj == null) continue;
                     if (!"required".equals(depObj.optString("dependency_type"))) continue;
-                    String depProjectId = depObj.optString("project_id");
-                    if (depProjectId == null || depProjectId.trim().isEmpty()) continue;
+                    String projectId = depObj.optString("project_id");
+                    if (projectId == null || projectId.trim().isEmpty()) continue;
                     Dependency dep = new Dependency();
-                    dep.projectId = depProjectId;
+                    dep.projectId = projectId;
                     String versionId = depObj.optString("version_id");
                     if (versionId == null || versionId.trim().isEmpty() || "null".equalsIgnoreCase(versionId.trim())) {
                         dep.versionId = null;

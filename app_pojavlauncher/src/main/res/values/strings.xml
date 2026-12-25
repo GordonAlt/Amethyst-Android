@@ -523,6 +523,7 @@
     <string name="global_cancel">Cancel</string>
     <string name="global_close">Close</string>
     <string name="mods_menu_title">Mods &amp; Modpacks</string>
+    <string name="mods_menu_search_hint">Search installed mods…</string>
     <string name="mods_button">Mods &amp; pack updates</string>
     <string name="mods_pack_title">Modpack update</string>
     <string name="mods_pack_check_button">Check for updates</string>

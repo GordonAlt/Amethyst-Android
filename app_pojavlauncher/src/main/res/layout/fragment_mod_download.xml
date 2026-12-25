@@ -72,40 +72,69 @@
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="@dimen/fragment_padding_medium"
         android:layout_marginTop="@dimen/padding_small"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
+        android:orientation="vertical"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/mod_download_search">
 
-        <Button
-            android:id="@+id/mod_download_platform_modrinth"
-            style="@style/LauncherChipButton"
-            android:layout_width="wrap_content"
-            android:layout_height="@dimen/_32sdp"
-            android:text="@string/mods_download_platform_modrinth" />
-
-        <Button
-            android:id="@+id/mod_download_platform_curseforge"
-            style="@style/LauncherChipButton"
-            android:layout_width="wrap_content"
-            android:layout_height="@dimen/_32sdp"
-            android:layout_marginStart="@dimen/padding_small"
-            android:text="@string/mods_download_platform_curseforge" />
-
-        <Spinner
-            android:id="@+id/mod_download_loader_spinner"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/padding_small"
-            android:layout_weight="1" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <Spinner
-            android:id="@+id/mod_download_version_spinner"
-            android:layout_width="0dp"
+            <Button
+                android:id="@+id/mod_download_platform_modrinth"
+                style="@style/LauncherChipButton"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/_32sdp"
+                android:text="@string/mods_download_platform_modrinth" />
+
+            <Button
+                android:id="@+id/mod_download_platform_curseforge"
+                style="@style/LauncherChipButton"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/_32sdp"
+                android:layout_marginStart="@dimen/padding_small"
+                android:text="@string/mods_download_platform_curseforge" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="@dimen/padding_small"
-            android:layout_weight="1" />
+            android:layout_marginTop="@dimen/padding_small"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <Spinner
+                android:id="@+id/mod_download_loader_spinner"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/_32sdp"
+                android:layout_weight="1"
+                android:background="@drawable/mc_chip_spinner"
+                android:ellipsize="end"
+                android:gravity="center_vertical"
+                android:maxLines="1"
+                android:paddingStart="@dimen/_12sdp"
+                android:paddingEnd="@dimen/_28sdp"
+                android:paddingVertical="0dp"
+                android:spinnerMode="dropdown" />
+
+            <Spinner
+                android:id="@+id/mod_download_version_spinner"
+                android:layout_width="0dp"
+                android:layout_height="@dimen/_32sdp"
+                android:layout_marginStart="@dimen/padding_small"
+                android:layout_weight="1"
+                android:background="@drawable/mc_chip_spinner"
+                android:ellipsize="end"
+                android:gravity="center_vertical"
+                android:maxLines="1"
+                android:paddingStart="@dimen/_12sdp"
+                android:paddingEnd="@dimen/_28sdp"
+                android:paddingVertical="0dp"
+                android:spinnerMode="dropdown" />
+        </LinearLayout>
     </LinearLayout>
 
     <ProgressBar

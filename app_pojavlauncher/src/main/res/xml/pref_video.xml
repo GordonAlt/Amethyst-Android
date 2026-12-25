@@ -31,12 +31,11 @@
             android:icon="@drawable/ic_setting_screen_resolution"
             />
 
-        <SwitchPreference
+        <androidx.preference.SwitchPreferenceCompat
             android:title="@string/preference_sustained_performance_title"
             android:summary="@string/preference_sustained_performance_description"
             android:key="sustainedPerformance"
-            android:defaultValue="false"
-            />
+            android:defaultValue="false" />
 
         <androidx.preference.SwitchPreferenceCompat
             android:defaultValue="false"
