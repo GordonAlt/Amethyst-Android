@@ -1,8 +1,15 @@
 package net.kdt.pojavlaunch.customcontrols;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.util.Log;
 
+import androidx.preference.PreferenceManager;
+
 import net.kdt.pojavlaunch.LwjglGlfwKeycode;
+import net.kdt.pojavlaunch.prefs.LauncherPreferences;
+import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
+import net.kdt.pojavlaunch.value.launcherprofiles.MinecraftProfile;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.modloaders.modpacks.ModpackContext;
 import net.kdt.pojavlaunch.utils.MCOptionUtils;
@@ -35,25 +42,26 @@ public class KeybindActionScanner {
     public static volatile int lastJarsScanned = 0;
     public static volatile int lastModsWithActions = 0;
     public static volatile int lastActionsFound = 0;
+    public static volatile File lastInstanceDir = null;
 
     public static List<Action> scanActions() {
+        return scanActions(null);
+    }
+
+    public static List<Action> scanActions(Context context) {
         Map<String, Action> byId = new LinkedHashMap<>();
         addBuiltin(byId);
 
-        // Use the currently selected profile's instance dir, not the global default.
-        File instanceDir;
-        try {
-            ModpackContext ctx = ModpackContext.fromCurrentProfile();
-            instanceDir = (ctx != null && ctx.instanceDir != null) ? ctx.instanceDir : new File(Tools.DIR_GAME_NEW);
-        } catch (Throwable t) {
-            instanceDir = new File(Tools.DIR_GAME_NEW);
-        }
+        // Resolve the instance dir for the selected/active profile, not the global default.
+        File instanceDir = resolveInstanceDir(context);
+        lastInstanceDir = instanceDir;
         File modsDir = new File(instanceDir, "mods");
 
         int jarsScanned = 0;
         int modsWithActions = 0;
         File[] jars = modsDir.isDirectory() ? modsDir.listFiles(f -> f != null && f.isFile()
                 && f.getName().toLowerCase().endsWith(".jar")) : null;
+        Log.i("KeybindActionScanner", "Scanning mods in " + modsDir + " (" + (jars == null ? 0 : jars.length) + " jars)");
         if (jars != null) {
             for (File jar : jars) {
                 jarsScanned++;
@@ -65,25 +73,54 @@ public class KeybindActionScanner {
                         if (e.isDirectory()) continue;
                         String path = e.getName().replace('\\', '/');
                         String lower = path.toLowerCase();
-                        if (!lower.contains("/lang/")) continue;
-                        if (!(lower.endsWith("en_us.lang") || lower.endsWith("en.lang"))) continue;
+                        int langIdx = lower.indexOf("/lang/");
+                        if (langIdx < 0) continue;
+                        String afterLang = path.substring(langIdx + "/lang/".length());
+                        if (afterLang.isEmpty() || afterLang.contains("/")) continue; // no extra nesting
+                        String baseName = afterLang.toLowerCase();
+                        boolean isLang = baseName.equals("en_us.lang") || baseName.equals("en.lang");
+                        boolean isJson = baseName.equals("en_us.json") || baseName.equals("en.json");
+                        if (!isLang && !isJson) continue;
 
                         Map<String, String> categoryMap = new HashMap<>();
                         Map<String, String> labels = new LinkedHashMap<>();
-                        try (BufferedReader br = new BufferedReader(new InputStreamReader(zf.getInputStream(e), StandardCharsets.UTF_8))) {
-                            String line;
-                            while ((line = br.readLine()) != null) {
-                                int eq = line.indexOf('=');
-                                if (eq < 0) continue;
-                                String key = line.substring(0, eq).trim();
-                                String val = line.substring(eq + 1).trim();
-                                if (key.startsWith("key.categories.")) {
-                                    categoryMap.put(key.substring("key.categories.".length()), val);
-                                } else if (key.startsWith("key.")) {
-                                    labels.put(key.substring(4), val);
-                                }
+                        if (isJson) {
+                            StringBuilder sb = new StringBuilder();
+                            try (BufferedReader br = new BufferedReader(new InputStreamReader(zf.getInputStream(e), StandardCharsets.UTF_8))) {
+                                String line;
+                                while ((line = br.readLine()) != null) sb.append(line).append('\n');
+                            } catch (Throwable ignored) {
                             }
-                        } catch (Throwable ignored) {
+                            try {
+                                org.json.JSONObject obj = new org.json.JSONObject(sb.toString());
+                                java.util.Iterator<String> it = obj.keys();
+                                while (it.hasNext()) {
+                                    String key = it.next();
+                                    String val = obj.optString(key, "");
+                                    if (key.startsWith("key.categories.")) {
+                                        categoryMap.put(key.substring("key.categories.".length()), val);
+                                    } else if (key.startsWith("key.")) {
+                                        labels.put(key.substring(4), val);
+                                    }
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        } else {
+                            try (BufferedReader br = new BufferedReader(new InputStreamReader(zf.getInputStream(e), StandardCharsets.UTF_8))) {
+                                String line;
+                                while ((line = br.readLine()) != null) {
+                                    int eq = line.indexOf('=');
+                                    if (eq < 0) continue;
+                                    String key = line.substring(0, eq).trim();
+                                    String val = line.substring(eq + 1).trim();
+                                    if (key.startsWith("key.categories.")) {
+                                        categoryMap.put(key.substring("key.categories.".length()), val);
+                                    } else if (key.startsWith("key.")) {
+                                        labels.put(key.substring(4), val);
+                                    }
+                                }
+                            } catch (Throwable ignored) {
+                            }
                         }
 
                         String modId = extractModId(path);
@@ -212,13 +249,9 @@ public class KeybindActionScanner {
 
     public static int bindAction(Action action) {
         if (action == null) return 0;
-        File instanceDir;
-        try {
-            ModpackContext ctx = ModpackContext.fromCurrentProfile();
-            instanceDir = (ctx != null && ctx.instanceDir != null) ? ctx.instanceDir : new File(Tools.DIR_GAME_NEW);
-        } catch (Throwable t) {
-            instanceDir = new File(Tools.DIR_GAME_NEW);
-        }
+        File instanceDir = lastInstanceDir;
+        if (instanceDir == null) instanceDir = resolveInstanceDir(null);
+        lastInstanceDir = instanceDir;
         try {
             MCOptionUtils.load(instanceDir.getAbsolutePath());
         } catch (Throwable ignored) {
@@ -288,6 +321,49 @@ public class KeybindActionScanner {
         }
         action.boundKey = chosen;
         return chosen;
+    }
+
+    public static File resolveInstanceDir(Context context) {
+        // Prefer the active in-game profile when the picker is opened over a running game.
+        try {
+            if (context != null && context.getClass().getName().equals("net.kdt.pojavlaunch.MainActivity")) {
+                java.lang.reflect.Field f = context.getClass().getDeclaredField("minecraftProfile");
+                f.setAccessible(true);
+                Object profile = f.get(context);
+                if (profile instanceof MinecraftProfile) {
+                    File d = Tools.getGameDirPath((MinecraftProfile) profile);
+                    if (d != null) return d;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        // Fall back to the launcher's selected profile.
+        if (LauncherPreferences.DEFAULT_PREF == null && context != null) {
+            try {
+                LauncherPreferences.DEFAULT_PREF = PreferenceManager.getDefaultSharedPreferences(context);
+            } catch (Throwable ignored) {
+            }
+        }
+        if (LauncherProfiles.mainProfileJson == null) {
+            try {
+                LauncherProfiles.load();
+            } catch (Throwable ignored) {
+            }
+        }
+        try {
+            ModpackContext ctx = ModpackContext.fromCurrentProfile();
+            if (ctx != null && ctx.instanceDir != null) return ctx.instanceDir;
+        } catch (Throwable ignored) {
+        }
+        try {
+            MinecraftProfile p = LauncherProfiles.getCurrentProfile();
+            if (p != null) {
+                File d = Tools.getGameDirPath(p);
+                if (d != null) return d;
+            }
+        } catch (Throwable ignored) {
+        }
+        return new File(Tools.DIR_GAME_NEW);
     }
 
     private static Map<String, String> readOptions(File f) {

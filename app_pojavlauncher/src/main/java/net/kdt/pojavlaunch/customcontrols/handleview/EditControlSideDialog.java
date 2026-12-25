@@ -32,6 +32,7 @@ import androidx.appcompat.app.AlertDialog;
 import com.kdt.SideDialogView;
 
 import net.kdt.pojavlaunch.EfficientAndroidLWJGLKeycode;
+import net.kdt.pojavlaunch.LwjglGlfwKeycode;
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.PojavApplication;
 import net.kdt.pojavlaunch.Tools;
@@ -197,6 +198,11 @@ public class EditControlSideDialog extends SideDialogView {
 
         updateIconPreview(data.icon);
 
+        if (data.keycodes == null || data.keycodes.length < 4) {
+            int[] inflated = new int[]{LwjglGlfwKeycode.GLFW_KEY_UNKNOWN, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN};
+            if (data.keycodes != null) System.arraycopy(data.keycodes, 0, inflated, 0, Math.min(data.keycodes.length, 4));
+            data.keycodes = inflated;
+        }
         for (int i = 0; i < data.keycodes.length; i++) {
             if (data.keycodes[i] < 0) {
                 mKeycodeSpinners[i].setSelection(data.keycodes[i] + mSpecialArray.size());
@@ -450,12 +456,31 @@ public class EditControlSideDialog extends SideDialogView {
             mKeycodeSpinners[i].setOnItemSelectedListener((SimpleItemSelectedListener) (parent, view, position, id) -> {
                 // Side note, spinner listeners are fired later than all the other ones.
                 // Meaning the internalChanges bool is useless here.
-                if (position < mSpecialArray.size()) {
-                    mCurrentlyEditedButton.getProperties().keycodes[finalI] = mKeycodeSpinners[finalI].getSelectedItemPosition() - mSpecialArray.size();
-                } else {
-                    mCurrentlyEditedButton.getProperties().keycodes[finalI] = EfficientAndroidLWJGLKeycode.getValueByIndex(mKeycodeSpinners[finalI].getSelectedItemPosition() - mSpecialArray.size());
+                if (mCurrentlyEditedButton == null) return;
+                ControlData props = mCurrentlyEditedButton.getProperties();
+                if (props == null) return;
+                if (props.keycodes == null || props.keycodes.length <= finalI) {
+                    int[] inflated = new int[]{LwjglGlfwKeycode.GLFW_KEY_UNKNOWN, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN};
+                    if (props.keycodes != null) System.arraycopy(props.keycodes, 0, inflated, 0, Math.min(props.keycodes.length, 4));
+                    props.keycodes = inflated;
                 }
-                mKeycodeTextviews[finalI].setText((String) mKeycodeSpinners[finalI].getSelectedItem());
+                int specialSize = (mSpecialArray == null) ? 0 : mSpecialArray.size();
+                int selectedPos = mKeycodeSpinners[finalI].getSelectedItemPosition();
+                if (selectedPos < 0) return;
+                if (selectedPos < specialSize) {
+                    props.keycodes[finalI] = selectedPos - specialSize;
+                } else {
+                    int idx = selectedPos - specialSize;
+                    try {
+                        props.keycodes[finalI] = EfficientAndroidLWJGLKeycode.getValueByIndex(idx);
+                    } catch (Throwable ignored) {
+                        props.keycodes[finalI] = 0;
+                    }
+                }
+                Object sel = mKeycodeSpinners[finalI].getSelectedItem();
+                if (mKeycodeTextviews[finalI] != null) {
+                    mKeycodeTextviews[finalI].setText(sel == null ? "" : String.valueOf(sel));
+                }
             });
         }
 
@@ -713,7 +738,7 @@ public class EditControlSideDialog extends SideDialogView {
             int key = KeybindActionScanner.bindAction(action);
             if (mCurrentlyEditedButton != null) {
                 mCurrentlyEditedButton.getProperties().name = action.label;
-                mCurrentlyEditedButton.getProperties().keycodes = new int[]{key};
+                mCurrentlyEditedButton.getProperties().keycodes = new int[]{key, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN};
                 if (mNameEditText != null) mNameEditText.setText(action.label);
                 mCurrentlyEditedButton.setProperties(mCurrentlyEditedButton.getProperties(), false);
                 mCurrentlyEditedButton.getControlView().invalidate();
@@ -725,7 +750,7 @@ public class EditControlSideDialog extends SideDialogView {
 
         // Scan on a background thread so big jars do not block the UI.
         PojavApplication.sExecutorService.execute(() -> {
-            final java.util.List<KeybindActionScanner.Action> result = KeybindActionScanner.scanActions();
+            final java.util.List<KeybindActionScanner.Action> result = KeybindActionScanner.scanActions(context);
             final int jars = KeybindActionScanner.lastJarsScanned;
             final int mods = KeybindActionScanner.lastModsWithActions;
             Tools.runOnUiThread(() -> {
