@@ -9,12 +9,12 @@
             android:title="@string/preference_shader_dump_title"
             android:summary="@string/preference_shader_dump_description"
             />
-        <SwitchPreferenceCompat
+        <androidx.preference.SwitchPreferenceCompat
             android:defaultValue="true"
             android:key="sodium_mixin_workaround"
             android:title="@string/preference_sodium_workaround_title"
             android:summary="@string/preference_sodium_workaround_desc" />
-        <SwitchPreference
+        <androidx.preference.SwitchPreferenceCompat
             android:defaultValue="false"
             android:key="bigCoreAffinity"
             android:title="@string/preference_force_big_core_title"
