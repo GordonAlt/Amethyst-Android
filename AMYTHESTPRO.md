@@ -8,5 +8,5 @@ Side-by-side test build of Amethyst (package org.angelauramc.amethyst.pro, label
 - Build 46: the looping background video now draws above the hero picture, so your video is visible again.
 - Build 48: a chosen icon keeps its own shape and is centered; resizing an icon button in the editor keeps its shape.
 - Build 50: the background video fills the whole hero area in portrait and landscape; landscape launcher relaid out; profile editor gets a Back button; profile selector rows tidied.
-- Build 52: controls no longer pile up at the top. The editor now reads the real screen size after the phone turns sideways, so imported layouts (like the original Amethyst GTNH V3 file) land where they should. The little home button is gone from the profile editor, and the account chip in the top bar is flat and clean.
+- Build 55: controls now sit where the layout file says. The editor's swipe-in animation was pulling every button back to the top edge; buttons now fade in and keep their place. The leftover home button is gone from every screen. The account chip shows the full name, with a small ripple on tap and an arrow that turns when the list opens.
 
