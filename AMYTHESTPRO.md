@@ -10,5 +10,5 @@ Side-by-side test build of Amethyst (package org.angelauramc.amethyst.pro, label
 - Build 50: the background video fills the whole hero area in portrait and landscape; landscape launcher relaid out; profile editor gets a Back button; profile selector rows tidied.
 - Build 55: controls now sit where the layout file says. The editor's swipe-in animation was pulling every button back to the top edge; buttons now fade in and keep their place. The leftover home button is gone from every screen. The account chip shows the full name, with a small ripple on tap and an arrow that turns when the list opens.
 - Build 59: new ADD MODS button next to CHECK FOR UPDATES. It opens a search screen that finds mods on Modrinth for your profile's Minecraft version and loader, and downloads the mod file into your mods folder.
-- Build 61: Add mods now works with CurseForge too. New filters choose the platform (Modrinth or CurseForge), the loader (All, Fabric, Forge, NeoForge, Quilt) and the Minecraft version, and the list updates as you change them.
+- Build 62: Add mods now works with CurseForge too, with your key built in. New filters choose the platform (Modrinth or CurseForge), the loader (All, Fabric, Forge, NeoForge, Quilt) and the Minecraft version, and the list updates as you change them.
 
