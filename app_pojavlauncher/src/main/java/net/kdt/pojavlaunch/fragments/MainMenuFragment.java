@@ -11,7 +11,6 @@ import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.View;
-import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -25,11 +24,13 @@ import androidx.fragment.app.Fragment;
 import com.kdt.mcgui.mcVersionSpinner;
 
 import net.kdt.pojavlaunch.CustomControlsActivity;
+import net.kdt.pojavlaunch.LauncherActivity;
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.extra.ExtraConstants;
 import net.kdt.pojavlaunch.extra.ExtraCore;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
+import net.kdt.pojavlaunch.prefs.screens.LauncherPreferenceFragment;
 import net.kdt.pojavlaunch.progresskeeper.ProgressKeeper;
 import net.kdt.pojavlaunch.utils.AnimUtils;
 import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
@@ -48,127 +49,108 @@ public class MainMenuFragment extends Fragment {
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
-        Button mNewsButton = view.findViewById(R.id.news_button);
-        Button mModsButton = view.findViewById(R.id.mods_button);
-        Button mDiscordButton = view.findViewById(R.id.discord_button);
-        Button mCustomControlButton = view.findViewById(R.id.custom_control_button);
-        Button mInstallJarButton = view.findViewById(R.id.install_jar_button);
-        Button mShareLogsButton = view.findViewById(R.id.share_logs_button);
-        Button mOpenDirectoryButton = view.findViewById(R.id.open_files_button);
+        super.onViewCreated(view, savedInstanceState);
 
-        ImageButton mEditProfileButton = view.findViewById(R.id.edit_profile_button);
-        Button mPlayButton = view.findViewById(R.id.play_button);
+        final View navHome = view.findViewById(R.id.nav_home);
+        final View navMods = view.findViewById(R.id.nav_mods);
+        final View navControls = view.findViewById(R.id.nav_controls);
+        final View navInstall = view.findViewById(R.id.nav_install);
+        final View navShare = view.findViewById(R.id.nav_share);
+        final View navFolder = view.findViewById(R.id.nav_folder);
+        final View navSettings = view.findViewById(R.id.nav_settings);
+
+        final View newsButton = view.findViewById(R.id.news_button);
+        final View discordButton = view.findViewById(R.id.discord_button);
+        final ImageButton editProfileButton = view.findViewById(R.id.edit_profile_button);
+        final View playButton = view.findViewById(R.id.play_button);
         mVersionSpinner = view.findViewById(R.id.mc_version_spinner);
+        final TextView heroTitle = view.findViewById(R.id.hero_title);
+        final TextView playStatus = view.findViewById(R.id.play_status);
 
-        TextView mNavHome = view.findViewById(R.id.nav_home);
-        TextView mNavJava = view.findViewById(R.id.nav_java);
-        TextView mNavBedrock = view.findViewById(R.id.nav_bedrock);
-        TextView mNavDungeons = view.findViewById(R.id.nav_dungeons);
-        TextView mNavLegends = view.findViewById(R.id.nav_legends);
-        final TextView mHeroEntryRelease = view.findViewById(R.id.hero_entry_release);
-        final TextView mHeroEntrySnapshot = view.findViewById(R.id.hero_entry_snapshot);
-        final TextView mHeroEntryModded = view.findViewById(R.id.hero_entry_modded);
-        final TextView[] heroEntries = {mHeroEntryRelease, mHeroEntrySnapshot, mHeroEntryModded};
-        final TextView mHeroTitle = view.findViewById(R.id.hero_title);
-        final TextView mLogoText = view.findViewById(R.id.launcher_logo_text);
-        final TextView mPlayStatus = view.findViewById(R.id.play_status);
-
-        // Blocky pixel font for the main title and PLAY button when the font is available
+        // Blocky pixel font for the large title, brand and PLAY button.
+        // The XML uses app:fontFamily too; this is a fallback for older devices.
         try {
             Typeface pixel = ResourcesCompat.getFont(requireContext(), R.font.minecraft_ten);
             if (pixel != null) {
-                mHeroTitle.setTypeface(pixel);
-                mPlayButton.setTypeface(pixel);
-                mLogoText.setTypeface(pixel);
+                if (heroTitle != null) heroTitle.setTypeface(pixel);
+                if (playButton instanceof TextView) ((TextView) playButton).setTypeface(pixel);
             }
         } catch (Throwable ignored) {
             // Fall back to the default bold font.
         }
 
-        // Sidebar: Minecraft: Java Edition is the selected entry
-        mNavJava.setActivated(true);
-        View.OnClickListener navListener = v -> {
-            if (v == mNavHome) {
-                mNavHome.setActivated(true);
-                mNavJava.setActivated(false);
-                AnimUtils.pop(mNavHome);
-                mPlayStatus.setText(R.string.launcher_play_hint);
-            } else if (v == mNavJava) {
-                mNavHome.setActivated(false);
-                mNavJava.setActivated(true);
-                AnimUtils.pop(mNavJava);
-                mPlayStatus.setText(R.string.launcher_play_hint);
-            } else {
-                mNavHome.setActivated(false);
-                mNavJava.setActivated(true);
+        // Rail entries: only real actions.
+        if (navHome != null) {
+            navHome.setActivated(true);
+            navHome.setOnClickListener(v -> {
+                if (playStatus != null) playStatus.setText(R.string.launcher_play_hint);
                 AnimUtils.pop(v);
-                Toast.makeText(requireContext(), R.string.launcher_not_installed, Toast.LENGTH_SHORT).show();
-            }
-        };
-        mNavHome.setOnClickListener(navListener);
-        mNavJava.setOnClickListener(navListener);
-        mNavBedrock.setOnClickListener(navListener);
-        mNavDungeons.setOnClickListener(navListener);
-        mNavLegends.setOnClickListener(navListener);
-
-        // Hero entries: one selected entry highlighted in green
-        mHeroEntryRelease.setActivated(true);
-        for (final TextView entry : heroEntries) {
-            entry.setOnClickListener(v -> {
-                for (TextView other : heroEntries) other.setActivated(other == v);
-                AnimUtils.pop(v);
-                mPlayStatus.setText(((TextView) v).getText());
             });
         }
+        if (navMods != null) navMods.setOnClickListener(v -> {
+            if (isAdded() && getActivity() != null)
+                Tools.swapFragment(requireActivity(), ModMenuFragment.class, ModMenuFragment.TAG, null);
+        });
+        if (navControls != null) navControls.setOnClickListener(v ->
+                startActivity(new Intent(requireContext(), CustomControlsActivity.class)));
+        View.OnClickListener openSettings = v -> {
+            if (isAdded() && getActivity() != null)
+                Tools.swapFragment(requireActivity(), LauncherPreferenceFragment.class,
+                        LauncherActivity.SETTING_FRAGMENT_TAG, null);
+        };
+        if (navSettings != null) navSettings.setOnClickListener(openSettings);
 
-        mNewsButton.setOnClickListener(v -> Tools.openURL(requireActivity(), Tools.URL_HOME));
-        mDiscordButton.setOnClickListener(v -> Tools.openURL(requireActivity(), getString(R.string.discord_invite)));
-        mCustomControlButton.setOnClickListener(v -> startActivity(new Intent(requireContext(), CustomControlsActivity.class)));
-        mModsButton.setOnClickListener(v -> Tools.swapFragment(requireActivity(), ModMenuFragment.class, ModMenuFragment.TAG, null));
+        View.OnClickListener shareLogs = v -> {
+            if (isAdded() && getContext() != null) shareLog(requireContext());
+        };
+        if (navShare != null) navShare.setOnClickListener(shareLogs);
 
-        // Springy press feedback and staggered entrance for the launcher
-        AnimUtils.applySpringPress(mNewsButton, mModsButton, mDiscordButton, mCustomControlButton,
-                mInstallJarButton, mShareLogsButton, mOpenDirectoryButton, mEditProfileButton, mPlayButton);
-        AnimUtils.applySpringPress(mNavHome, mNavJava, mNavBedrock, mNavDungeons, mNavLegends);
-        AnimUtils.applySpringPress(mHeroEntryRelease, mHeroEntrySnapshot, mHeroEntryModded);
+        View.OnClickListener openFolder = v -> {
+            if (!isAdded() || getActivity() == null) return;
+            if (Tools.isDemoProfile(v.getContext())) {
+                hasNoOnlineProfileDialog(getActivity(), getString(R.string.demo_unsupported), getString(R.string.change_account));
+            } else if (!hasOnlineProfile()) {
+                hasNoOnlineProfileDialog(requireActivity());
+            } else openPath(v.getContext(), getCurrentProfileDirectory(), false);
+        };
+        if (navFolder != null) navFolder.setOnClickListener(openFolder);
 
-        AnimUtils.fadeSlideIn(mLogoText, 0);
-        AnimUtils.fadeSlideIn(mNavHome, 1);
-        AnimUtils.fadeSlideIn(mNavJava, 2);
-        AnimUtils.fadeSlideIn(mNavBedrock, 3);
-        AnimUtils.fadeSlideIn(mNavDungeons, 4);
-        AnimUtils.fadeSlideIn(mNavLegends, 5);
-        AnimUtils.fadeSlideIn(mHeroTitle, 1);
-        AnimUtils.fadeSlideIn(mHeroEntryRelease, 2);
-        AnimUtils.fadeSlideIn(mHeroEntrySnapshot, 3);
-        AnimUtils.fadeSlideIn(mHeroEntryModded, 4);
-        AnimUtils.fadeSlideIn(mModsButton, 0);
-        AnimUtils.fadeSlideIn(mCustomControlButton, 1);
-        AnimUtils.fadeSlideIn(mInstallJarButton, 2);
-        AnimUtils.fadeSlideIn(mShareLogsButton, 3);
-        AnimUtils.fadeSlideIn(mOpenDirectoryButton, 4);
-        AnimUtils.fadeSlideIn(mNewsButton, 5);
-        AnimUtils.fadeSlideIn(mDiscordButton, 6);
-        AnimUtils.fadeSlideIn(mVersionSpinner, 2);
-        AnimUtils.fadeSlideIn(mEditProfileButton, 3);
-        AnimUtils.fadeSlideIn(mPlayButton, 2);
-        AnimUtils.fadeSlideIn(mPlayStatus, 3);
+        View.OnClickListener install = hasOnlineProfile()
+                ? v -> runInstallerWithConfirmation(false)
+                : v -> {
+                    if (isAdded() && getActivity() != null) hasNoOnlineProfileDialog(requireActivity());
+                };
+        View.OnLongClickListener installLong = v -> {
+            runInstallerWithConfirmation(true);
+            return true;
+        };
+        if (navInstall != null) {
+            navInstall.setOnClickListener(install);
+            if (hasOnlineProfile()) navInstall.setOnLongClickListener(installLong);
+        }
 
-        if (hasOnlineProfile()) {
-            mInstallJarButton.setOnClickListener(v -> runInstallerWithConfirmation(false));
-            mInstallJarButton.setOnLongClickListener(v -> {
-                runInstallerWithConfirmation(true);
+        if (newsButton != null) {
+            newsButton.setOnClickListener(v -> Tools.openURL(requireActivity(), Tools.URL_HOME));
+            newsButton.setOnLongClickListener(v -> {
+                Tools.swapFragment(requireActivity(), GamepadMapperFragment.class, GamepadMapperFragment.TAG, null);
                 return true;
             });
-        } else mInstallJarButton.setOnClickListener(v -> hasNoOnlineProfileDialog(requireActivity()));
-        mEditProfileButton.setOnClickListener(v -> mVersionSpinner.openProfileEditor(requireActivity()));
+        }
+        if (discordButton != null) discordButton.setOnClickListener(v ->
+                Tools.openURL(requireActivity(), getString(R.string.discord_invite)));
 
-        mPlayButton.setOnClickListener(v -> {
+        if (editProfileButton != null) editProfileButton.setOnClickListener(v -> {
+            if (mVersionSpinner != null && isAdded() && getActivity() != null)
+                mVersionSpinner.openProfileEditor(requireActivity());
+        });
+
+        if (playButton != null) playButton.setOnClickListener(v -> {
+            if (!isAdded() || getContext() == null) return;
             if (hasMods("sodium") && !(LauncherPreferences.DEFAULT_PREF.getBoolean("sodium_override", false))) {
                 AlertDialog sodiumWarningDialog = new AlertDialog.Builder(requireContext())
                         .setTitle(R.string.sodium_warning_title)
                         .setMessage(R.string.sodium_warning_message)
-                        .setNeutralButton(R.string.delete_sodium, (d,w)-> {
+                        .setNeutralButton(R.string.delete_sodium, (d, w) -> {
                             Tools.deleteSodiumMods();
                             ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true);
                         })
@@ -177,21 +159,24 @@ public class MainMenuFragment extends Fragment {
             } else ExtraCore.setValue(ExtraConstants.LAUNCH_GAME, true);
         });
 
-        mShareLogsButton.setOnClickListener((v) -> shareLog(requireContext()));
+        // Springy press feedback and staggered entrance.
+        AnimUtils.applySpringPress(navHome, navMods, navControls, navInstall, navShare, navFolder,
+                navSettings, newsButton, discordButton, editProfileButton, playButton);
 
-        mOpenDirectoryButton.setOnClickListener((v)-> {
-            if (Tools.isDemoProfile(v.getContext())){ // Say a different message when on demo profile since they might see the hidden demo folder
-                hasNoOnlineProfileDialog(getActivity(), getString(R.string.demo_unsupported), getString(R.string.change_account));
-            } else if (!hasOnlineProfile()) { // Otherwise display the generic pop-up to log in
-                hasNoOnlineProfileDialog(requireActivity());
-            } else openPath(v.getContext(), getCurrentProfileDirectory(), false);
-
-        });
-
-        mNewsButton.setOnLongClickListener((v)->{
-            Tools.swapFragment(requireActivity(), GamepadMapperFragment.class, GamepadMapperFragment.TAG, null);
-            return true;
-        });
+        AnimUtils.fadeSlideIn(navHome, 0);
+        AnimUtils.fadeSlideIn(navMods, 1);
+        AnimUtils.fadeSlideIn(navControls, 2);
+        AnimUtils.fadeSlideIn(navInstall, 3);
+        AnimUtils.fadeSlideIn(navShare, 4);
+        AnimUtils.fadeSlideIn(navFolder, 5);
+        AnimUtils.fadeSlideIn(navSettings, 6);
+        AnimUtils.fadeSlideIn(heroTitle, 1);
+        AnimUtils.fadeSlideIn(mVersionSpinner, 2);
+        AnimUtils.fadeSlideIn(editProfileButton, 3);
+        AnimUtils.fadeSlideIn(playButton, 2);
+        AnimUtils.fadeSlideIn(playStatus, 3);
+        AnimUtils.fadeSlideIn(newsButton, 4);
+        AnimUtils.fadeSlideIn(discordButton, 5);
     }
 
     private File getCurrentProfileDirectory() {
@@ -216,9 +201,10 @@ public class MainMenuFragment extends Fragment {
     }
 
     private void runInstallerWithConfirmation(boolean isCustomArgs) {
+        if (!isAdded() || getActivity() == null) return;
         if (ProgressKeeper.getTaskCount() == 0)
             Tools.installMod(requireActivity(), isCustomArgs);
         else
-            Toast.makeText(requireContext(), R.string.tasks_ongoing, Toast.LENGTH_LONG).show();
+            Toast.makeText(requireActivity(), R.string.tasks_ongoing, Toast.LENGTH_LONG).show();
     }
 }

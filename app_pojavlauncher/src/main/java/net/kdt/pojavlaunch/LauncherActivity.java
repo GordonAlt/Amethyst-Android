@@ -138,8 +138,12 @@ public class LauncherActivity extends BaseActivity {
     private final FragmentManager.FragmentLifecycleCallbacks mFragmentCallbackListener = new FragmentManager.FragmentLifecycleCallbacks() {
         @Override
         public void onFragmentResumed(@NonNull FragmentManager fm, @NonNull Fragment f) {
-            mSettingsButton.setImageDrawable(ContextCompat.getDrawable(getBaseContext(), f instanceof MainMenuFragment
+            if (mSettingsButton == null) return;
+            boolean isMainMenu = f instanceof MainMenuFragment;
+            // The main menu has its own Settings entry in the rail; other screens use this as a Home button.
+            mSettingsButton.setImageDrawable(ContextCompat.getDrawable(getBaseContext(), isMainMenu
                     ? R.drawable.ic_menu_settings : R.drawable.ic_menu_home));
+            mSettingsButton.setVisibility(isMainMenu ? View.GONE : View.VISIBLE);
         }
     };
 

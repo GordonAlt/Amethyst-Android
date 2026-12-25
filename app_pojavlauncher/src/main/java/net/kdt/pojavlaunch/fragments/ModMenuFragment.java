@@ -135,7 +135,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
 
     private void runOnUi(Runnable runnable) {
         Tools.runOnUiThread(() -> {
-            if (isAdded() && getContext() != null) runnable.run();
+            if (isAdded() && getContext() != null && getView() != null) runnable.run();
         });
     }
 

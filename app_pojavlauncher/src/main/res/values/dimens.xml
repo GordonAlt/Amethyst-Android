@@ -32,7 +32,11 @@
     <!-- Misc paddings -->
     <dimen name="profile_editor_image_padding">@dimen/padding_small</dimen>
 
-    <!-- Minecraft launcher layout -->
-    <dimen name="launcher_sidebar_width">240dp</dimen>
-    <dimen name="launcher_nav_height">52dp</dimen>
+    <!-- Launcher layout -->
+    <dimen name="launcher_sidebar_width">72dp</dimen>
+    <dimen name="launcher_nav_height">56dp</dimen>
+    <dimen name="launcher_rail_icon">24dp</dimen>
+    <dimen name="launcher_topbar_height">52dp</dimen>
+    <dimen name="launcher_hero_title_size">@dimen/_30ssp</dimen>
+    <dimen name="launcher_play_height">@dimen/_58sdp</dimen>
 </resources>

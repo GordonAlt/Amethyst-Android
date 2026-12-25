@@ -584,21 +584,22 @@
     <string name="customctrl_spacing">Button spacing</string>
     <string name="customctrl_spacing_value">Space between snapped buttons: %1$d dp</string>
 
-    <!-- Launcher redesign -->
-    <string name="launcher_nav_home">Home</string>
-    <string name="launcher_nav_java">Minecraft: Java Edition</string>
-    <string name="launcher_nav_bedrock">Bedrock Edition\nNot installed</string>
-    <string name="launcher_nav_dungeons">Minecraft Dungeons\nNot installed</string>
-    <string name="launcher_nav_legends">Minecraft Legends\nNot installed</string>
-    <string name="launcher_not_installed">This game is not installed.</string>
+    <!-- Launcher -->
     <string name="launcher_logo_title">AMYTHESTPRO</string>
     <string name="launcher_hero_title">MINECRAFT</string>
     <string name="launcher_hero_subtitle">JAVA EDITION</string>
-    <string name="launcher_entry_release">Latest release</string>
-    <string name="launcher_entry_snapshot">Latest snapshot</string>
-    <string name="launcher_entry_modded">Latest modded</string>
-    <string name="launcher_play_hint">Ready to play · choose a profile above</string>
+    <string name="launcher_rail_play">Play</string>
+    <string name="launcher_rail_mods">Mods</string>
+    <string name="launcher_rail_controls">Controls</string>
+    <string name="launcher_rail_install">Install</string>
+    <string name="launcher_rail_log">Share log</string>
+    <string name="launcher_rail_folder">Folder</string>
+    <string name="launcher_rail_settings">Settings</string>
+    <string name="launcher_play_hint">Ready to play</string>
     <string name="launcher_settings">Settings</string>
+    <string name="launcher_news">News</string>
+    <string name="launcher_open_folder">Open game folder</string>
+    <string name="launcher_edit_profile">Edit profile</string>
     <string name="customctrl_offhand_on">Off-hand slot: Shown</string>
     <string name="customctrl_offhand_off">Off-hand slot: Hidden</string>
     <string name="customctrl_offhand_enabled">Off-hand slot shown</string>

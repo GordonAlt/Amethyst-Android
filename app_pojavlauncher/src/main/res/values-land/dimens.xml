@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compact launcher sizes for landscape phones -->
+    <dimen name="launcher_sidebar_width">56dp</dimen>
+    <dimen name="launcher_nav_height">32dp</dimen>
+    <dimen name="launcher_rail_icon">20dp</dimen>
+    <dimen name="launcher_topbar_height">48dp</dimen>
+    <dimen name="launcher_hero_title_size">@dimen/_22ssp</dimen>
+    <dimen name="launcher_play_height">@dimen/_50sdp</dimen>
+</resources>
