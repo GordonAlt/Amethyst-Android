@@ -13,6 +13,7 @@ import androidx.annotation.Nullable;
 import androidx.core.math.MathUtils;
 
 import net.kdt.pojavlaunch.R;
+import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.customcontrols.buttons.ControlInterface;
 
 /**
@@ -52,6 +53,8 @@ public class ActionRow extends LinearLayout {
     /** Add action buttons and configure them */
     private void init(){
         setTranslationZ(11);
+        setBackgroundResource(R.drawable.launcher_pref_card);
+        setPadding((int) Tools.dpToPx(8), (int) Tools.dpToPx(4), (int) Tools.dpToPx(8), (int) Tools.dpToPx(4));
         setVisibility(GONE);
         setOrientation(HORIZONTAL);
         setLayoutParams(new LayoutParams(
@@ -82,6 +85,9 @@ public class ActionRow extends LinearLayout {
         }
 
         setVisibility(VISIBLE);
+        setAlpha(0f);
+        setTranslationY(getHeight() == 0 ? Tools.dpToPx(40) : getHeight());
+        animate().alpha(1f).translationY(0f).setDuration(180L).setInterpolator(new android.view.animation.DecelerateInterpolator(1.8f)).start();
         mFollowedView = (View) controlInterface;
         if(mFollowedView != null)
             mFollowedView.getViewTreeObserver().addOnPreDrawListener(mFollowedViewListener);

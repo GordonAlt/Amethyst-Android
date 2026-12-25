@@ -49,6 +49,16 @@ public class CustomControlsActivity extends BaseActivity implements EditorExitab
 		mDrawerLayout = findViewById(R.id.customctrl_drawerlayout);
 		mDrawerNavigationView = findViewById(R.id.customctrl_navigation_view);
 		View mPullDrawerButton = findViewById(R.id.drawer_button);
+		final View controlHint = findViewById(R.id.control_hint);
+		if (controlHint != null) {
+			controlHint.postDelayed(() -> controlHint.animate().alpha(0f).setDuration(300).start(), 6000);
+			mControlLayout.setOnTouchListener((v, e) -> {
+				controlHint.animate().cancel();
+				controlHint.setAlpha(1f);
+				controlHint.postDelayed(() -> controlHint.animate().alpha(0f).setDuration(300).start(), 6000);
+				return false;
+			});
+		}
 
 		AnimUtils.applySpringPress(mPullDrawerButton);
 		mPullDrawerButton.setOnClickListener(v -> mDrawerLayout.openDrawer(mDrawerNavigationView));

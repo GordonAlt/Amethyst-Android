@@ -82,7 +82,8 @@ public class EditControlSideDialog extends SideDialogView {
     private ArrayAdapter<String> mAdapter;
     private List<String> mSpecialArray;
     private CheckBox mDisplayInGameCheckbox, mDisplayInMenuCheckbox;
-    private Button mIconPickerButton;
+    private View mIconPickerButton;
+    private ImageView mIconPreview;
     private ControlInterface mCurrentlyEditedButton;
     // Decorative textviews
     private TextView mOrientationTextView, mMappingTextView, mNameTextView,
@@ -191,10 +192,7 @@ public class EditControlSideDialog extends SideDialogView {
         mDisplayInGameCheckbox.setChecked(data.displayInGame);
         mDisplayInMenuCheckbox.setChecked(data.displayInMenu);
 
-        if (mIconPickerButton != null) {
-            mIconPickerButton.setText(data.icon == null || data.icon.isEmpty()
-                    ? "Icon: none" : "Icon: " + data.icon);
-        }
+        updateIconPreview(data.icon);
 
         for (int i = 0; i < data.keycodes.length; i++) {
             if (data.keycodes[i] < 0) {
@@ -337,6 +335,7 @@ public class EditControlSideDialog extends SideDialogView {
         mDisplayInGameCheckbox = mDialogContent.findViewById(R.id.visibility_game_checkbox);
         mDisplayInMenuCheckbox = mDialogContent.findViewById(R.id.visibility_menu_checkbox);
         mIconPickerButton = mDialogContent.findViewById(R.id.editIcon_button);
+        mIconPreview = mDialogContent.findViewById(R.id.editIcon_preview);
         if (mIconPickerButton != null) mIconPickerButton.setOnClickListener(v -> showIconPicker());
 
         //Decorative stuff
@@ -495,6 +494,21 @@ public class EditControlSideDialog extends SideDialogView {
         });
     }
 
+    private void updateIconPreview(String icon) {
+        if (mIconPreview == null) return;
+        if (icon == null || icon.isEmpty()) {
+            mIconPreview.setImageDrawable(null);
+            return;
+        }
+        int resId = mIconPreview.getContext().getResources().getIdentifier("ic_btn_" + icon, "drawable", mIconPreview.getContext().getPackageName());
+        if (resId != 0) {
+            try {
+                mIconPreview.setImageResource(resId);
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
     private void showIconPicker() {
         Context context = mDialogContent.getContext();
         String current = "";
@@ -595,9 +609,7 @@ public class EditControlSideDialog extends SideDialogView {
             String selected = position == 0 ? "" : filtered.get(position - 1);
             if (mCurrentlyEditedButton != null) {
                 mCurrentlyEditedButton.getProperties().icon = selected;
-                if (mIconPickerButton != null) {
-                    mIconPickerButton.setText(selected.isEmpty() ? "Icon: none" : "Icon: " + selected);
-                }
+                updateIconPreview(selected);
                 mCurrentlyEditedButton.getControlView().invalidate();
                 mCurrentlyEditedButton.setProperties(mCurrentlyEditedButton.getProperties(), false);
             }

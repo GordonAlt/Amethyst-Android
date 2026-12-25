@@ -221,7 +221,8 @@ public class MainMenuFragment extends Fragment {
 
         // Springy press feedback and staggered entrance.
         AnimUtils.applySpringPress(navHome, navMods, navControls, navInstall, navShare, navFolder,
-                navSettings, newsButton, discordButton, editProfileButton, playButton);
+                navSettings, newsButton, discordButton, editProfileButton);
+        AnimUtils.applySpringPress(playButton, 0.98f);
 
         AnimUtils.fadeSlideIn(navHome, 0);
         AnimUtils.fadeSlideIn(navMods, 1);

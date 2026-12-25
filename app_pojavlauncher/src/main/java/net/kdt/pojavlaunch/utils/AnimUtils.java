@@ -83,12 +83,11 @@ public final class AnimUtils {
         view.animate().cancel();
         view.setAlpha(0f);
         view.setTranslationY(20f * density);
-        long delay = Math.min(Math.max(index, 0), 12) * 38L;
         view.animate()
                 .alpha(1f)
                 .translationY(0f)
-                .setStartDelay(delay)
-                .setDuration(DURATION_MEDIUM)
+                .setStartDelay(Math.min(Math.max(index, 0), 12) * 60L)
+                .setDuration(240L)
                 .setInterpolator(decelerate())
                 .start();
     }

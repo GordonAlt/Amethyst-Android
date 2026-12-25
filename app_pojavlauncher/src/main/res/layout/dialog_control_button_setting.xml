@@ -495,12 +495,44 @@
         android:text="@string/customctrl_visibility_in_menus"
         app:layout_constraintTop_toBottomOf="@+id/visibility_game_checkbox" />
 
-    <Button
+    <LinearLayout
         android:id="@+id/editIcon_button"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Icon"
-        app:layout_constraintTop_toBottomOf="@+id/visibility_menu_checkbox" />
+        android:layout_height="@dimen/_44sdp"
+        android:layout_marginTop="@dimen/_8sdp"
+        android:background="@drawable/launcher_pref_card"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="?attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/_12sdp"
+        app:layout_constraintTop_toBottomOf="@+id/visibility_menu_checkbox">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Icon"
+            android:textColor="@color/primary_text"
+            android:textSize="@dimen/_12ssp"
+            android:textStyle="bold" />
+
+        <ImageView
+            android:id="@+id/editIcon_preview"
+            android:layout_width="@dimen/_28sdp"
+            android:layout_height="@dimen/_28sdp"
+            android:contentDescription="@null"
+            android:scaleType="fitCenter" />
+
+        <ImageView
+            android:layout_width="@dimen/_16sdp"
+            android:layout_height="@dimen/_16sdp"
+            android:layout_marginStart="@dimen/_8sdp"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_chevron_right"
+            android:tint="@color/secondary_text" />
+    </LinearLayout>
 
 
 </androidx.constraintlayout.widget.ConstraintLayout>

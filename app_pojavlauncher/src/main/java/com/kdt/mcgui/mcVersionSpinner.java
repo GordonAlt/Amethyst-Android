@@ -217,7 +217,7 @@ public class mcVersionSpinner extends ExtendedTextView {
 
         mPopupWindow = new PopupWindow(mListView, getWidth(), getResources().getDimensionPixelOffset(R.dimen._184sdp));
         mPopupWindow.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        mPopupWindow.setElevation(dp(10));
+        mPopupWindow.setElevation(dp(8));
         mPopupWindow.setClippingEnabled(false);
 
         // Block clicking outside of the popup window
@@ -234,9 +234,16 @@ public class mcVersionSpinner extends ExtendedTextView {
 
         // Custom animation, nice slide in
         if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.M){
-            mPopupAnimation = new Slide(Gravity.BOTTOM);
-            mPopupWindow.setEnterTransition((Transition) mPopupAnimation);
-            mPopupWindow.setExitTransition((Transition) mPopupAnimation);
+            android.transition.TransitionSet enter = new android.transition.TransitionSet();
+            android.transition.Fade fade = new android.transition.Fade();
+            fade.setDuration(180);
+            android.transition.Scale scale = new android.transition.Scale();
+            scale.setDuration(180);
+            enter.addTransition(fade);
+            enter.addTransition(scale);
+            mPopupAnimation = enter;
+            mPopupWindow.setEnterTransition(enter);
+            mPopupWindow.setExitTransition(enter);
         }
     }
 

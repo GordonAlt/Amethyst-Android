@@ -25,6 +25,7 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         view.setBackgroundColor(getResources().getColor(R.color.background_app));
         super.onViewCreated(view, savedInstanceState);
+        net.kdt.pojavlaunch.utils.AnimUtils.fadeSlideIn(view, 0);
         // Keep the card list clear of the top bar and give room for the floating back button
         View list = view.findViewById(androidx.preference.R.id.recycler_view);
         if (list != null) {

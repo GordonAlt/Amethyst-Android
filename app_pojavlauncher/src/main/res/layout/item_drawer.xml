@@ -5,6 +5,7 @@
     android:layout_height="wrap_content"
     android:background="@drawable/launcher_pref_card"
     android:drawablePadding="@dimen/_10sdp"
+    android:drawableStart="@drawable/ic_menu_custom_controls"
     android:gravity="center_vertical"
     android:minHeight="@dimen/_44sdp"
     android:paddingHorizontal="@dimen/_14sdp"

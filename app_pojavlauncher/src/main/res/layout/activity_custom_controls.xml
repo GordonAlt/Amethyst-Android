@@ -22,16 +22,17 @@
 			app:layout_constraintTop_toTopOf="parent" />
 
 		<TextView
+			android:id="@+id/control_hint"
 			android:layout_width="0dp"
 			android:layout_height="wrap_content"
 			android:layout_marginStart="@dimen/_52sdp"
 			android:layout_marginTop="@dimen/_4sdp"
 			android:layout_marginEnd="@dimen/_8sdp"
-			android:background="@drawable/launcher_dropdown_row"
-			android:ellipsize="none"
+			android:background="@drawable/launcher_pref_card"
+			android:ellipsize="end"
 			android:maxLines="2"
-			android:paddingHorizontal="@dimen/_8sdp"
-			android:paddingVertical="@dimen/_4sdp"
+			android:paddingHorizontal="@dimen/_10sdp"
+			android:paddingVertical="@dimen/_6sdp"
 			android:text="@string/hint_control_mapping"
 			android:textColor="@color/primary_text"
 			android:textSize="@dimen/_8ssp"
