@@ -194,19 +194,46 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
         });
     }
 
+    private static String compact(String s) {
+        if (s == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < s.length(); i++) {
+            char c = Character.toLowerCase(s.charAt(i));
+            if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) sb.append(c);
+        }
+        return sb.toString();
+    }
+
+    private static boolean matchesGtnh(String compact) {
+        return compact.contains("gtnh") || compact.contains("gregtech") || compact.contains("newhorizons");
+    }
+
     private boolean isGtnhProfile() {
-        String name = mContext.getDisplayName();
-        String lower = name == null ? "" : name.toLowerCase(Locale.ROOT);
-        if (lower.contains("gregtech") || lower.contains("new horizons") || lower.contains("gtnh")) return true;
-        if (mContext.metadata != null) {
-            String t = mContext.metadata.title;
-            String tl = t == null ? "" : t.toLowerCase(Locale.ROOT);
-            if (tl.contains("gregtech") || tl.contains("new horizons") || tl.contains("gtnh")) return true;
-        }
-        if (mContext.profile != null && mContext.profile.name != null) {
-            String pn = mContext.profile.name.toLowerCase(Locale.ROOT);
-            if (pn.contains("gregtech") || pn.contains("new horizons") || pn.contains("gtnh")) return true;
-        }
+        try {
+            String[] candidates = new String[] {
+                mContext == null ? null : mContext.getDisplayName(),
+                (mContext != null && mContext.metadata != null) ? mContext.metadata.title : null,
+                (mContext != null && mContext.profile != null) ? mContext.profile.name : null
+            };
+            for (String c : candidates) {
+                if (matchesGtnh(compact(c))) return true;
+            }
+        } catch (Throwable ignored) {}
+        // content fallback: scan instance mods folder for a GTNH jar
+        try {
+            if (mContext != null && mContext.instanceDir != null) {
+                File modsDir = new File(mContext.instanceDir, "mods");
+                File[] files = modsDir.listFiles();
+                if (files != null) {
+                    for (File f : files) {
+                        if (f == null || !f.isFile()) continue;
+                        String n = f.getName().toLowerCase(Locale.ROOT);
+                        if (!n.endsWith(".jar")) continue;
+                        if (n.startsWith("gt5-unofficial") || n.contains("gregtech")) return true;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
         return false;
     }
 
