@@ -22,37 +22,48 @@ jobs:
           set -euo pipefail
           python3 - <<'PY'
           import io
-
           menu = 'app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java'
-          s = io.open(menu, encoding='utf-8').read()
-          dup = '''    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        mVersionSpinner = null;
-    }
-
-'''
-          assert dup in s, 'duplicate onDestroyView block not found'
-          s = s.replace(dup, '', 1)
-          old = '        mBackgroundVideo = null;\n        super.onDestroyView();'
-          new = '        mBackgroundVideo = null;\n        mVersionSpinner = null;\n        super.onDestroyView();'
-          assert old in s, 'video onDestroyView not found'
-          s = s.replace(old, new, 1)
-          assert s.count('public void onDestroyView()') == 1, 'still two onDestroyView'
-          io.open(menu, 'w', encoding='utf-8').write(s)
-
+          lines = io.open(menu, encoding='utf-8').read().split('\n')
+          heads = [i for i, l in enumerate(lines) if l.strip() == 'public void onDestroyView() {']
+          assert len(heads) == 2, heads
+          head = heads[1]
+          depth = 0
+          end = None
+          j = head
+          while j < len(lines):
+              depth += lines[j].count('{') - lines[j].count('}')
+              if depth == 0:
+                  end = j
+                  break
+              j += 1
+          assert end is not None, 'no end'
+          start = head - 1 if lines[head - 1].strip() == '@Override' else head
+          del lines[start:end + 1]
+          if start < len(lines) and lines[start].strip() == '':
+              del lines[start]
+          heads = [i for i, l in enumerate(lines) if l.strip() == 'public void onDestroyView() {']
+          assert len(heads) == 1, heads
+          k = heads[0]
+          while k < len(lines):
+              if lines[k].strip() == 'super.onDestroyView();':
+                  lines.insert(k, '        mVersionSpinner = null;')
+                  break
+              k += 1
+          io.open(menu, 'w', encoding='utf-8').write('\n'.join(lines))
           side = 'app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/handleview/EditControlSideDialog.java'
           t = io.open(side, encoding='utf-8').read()
-          if 'import androidx.appcompat.app.AlertDialog;' not in t:
+          add = 'import androidx.appcompat.app.AlertDialog;'
+          if add not in t:
               marker = 'import com.kdt.SideDialogView;'
-              assert marker in t, 'side dialog import marker not found'
-              t = t.replace(marker, 'import androidx.appcompat.app.AlertDialog;\n\n' + marker, 1)
+              assert marker in t, 'marker missing'
+              t = t.replace(marker, add + '\n\n' + marker, 1)
               io.open(side, 'w', encoding='utf-8').write(t)
-          assert 'import androidx.appcompat.app.AlertDialog;' in t
+          assert add in t
           print('patched both files')
           PY
           grep -c 'public void onDestroyView()' app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java
           grep -n 'appcompat.app.AlertDialog' app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/handleview/EditControlSideDialog.java
+          grep -n 'mVersionSpinner = null;' app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java
           git rm -q .github/workflows/fix-u5.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
