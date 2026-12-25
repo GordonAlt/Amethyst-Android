@@ -2,6 +2,7 @@ package net.kdt.pojavlaunch.customcontrols;
 
 import android.util.Log;
 
+import net.kdt.pojavlaunch.LwjglGlfwKeycode;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.modloaders.modpacks.ModpackContext;
 import net.kdt.pojavlaunch.utils.MCOptionUtils;
