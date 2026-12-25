@@ -1,0 +1,43 @@
+name: Fix UI round 6 build
+
+on:
+  push:
+    paths:
+      - '.github/workflows/fix18.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v3_openjdk
+          fetch-depth: 1
+      - run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import re
+          p='app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/ModDownloadFragment.java'
+          s=open(p).read()
+          assert 'implements ModDownloadAdapter.ClickListener' not in s
+          s=re.sub(r"\n    @Override\n    public void onClick\(ModHit hit\) \{\n        openVersionSheet\(hit\);\n    \}\n", "\n", s)
+          s=s.replace('String projectId = depObj.optString("project_id");','String depProjectId = depObj.optString("project_id");')
+          s=s.replace('if (projectId == null || projectId.trim().isEmpty()) continue;','if (depProjectId == null || depProjectId.trim().isEmpty()) continue;')
+          s=s.replace('dep.projectId = projectId;','dep.projectId = depProjectId;')
+          assert 'public void onClick(ModHit hit)' not in s.split('interface ClickListener')[0]
+          assert 'depProjectId' in s
+          assert s.count('String depProjectId = depObj') == 1
+          open(p,'w').write(s)
+          print('patched')
+          PY
+          rm -f compile-log.txt .github/workflows/diag2.yml
+          git rm -q --ignore-unmatch .github/workflows/fix18.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Mod downloader: drop leftover listener override, rename shadowed projectId"
+          git push origin HEAD:v3_openjdk
