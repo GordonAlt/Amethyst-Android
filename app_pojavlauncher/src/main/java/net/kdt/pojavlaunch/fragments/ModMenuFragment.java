@@ -53,6 +53,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
     private PixelProgressView mPackProgress;
     private MineButton mCheckButton;
     private MineButton mUpdateButton;
+    private MineButton mAddModsButton;
     private RecyclerView mRecyclerView;
     private View mPackCard;
 
@@ -77,11 +78,12 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
         mPackProgress = view.findViewById(R.id.pack_update_progress);
         mCheckButton = view.findViewById(R.id.pack_check_button);
         mUpdateButton = view.findViewById(R.id.pack_update_button);
+        mAddModsButton = view.findViewById(R.id.add_mods_button);
         mRecyclerView = view.findViewById(R.id.mod_menu_list);
         mPackCard = view.findViewById(R.id.mod_menu_pack_card);
 
         ImageButton backButton = view.findViewById(R.id.mod_menu_back);
-        AnimUtils.applySpringPress(backButton, mCheckButton, mUpdateButton);
+        AnimUtils.applySpringPress(backButton, mCheckButton, mUpdateButton, mAddModsButton);
         backButton.setOnClickListener(v -> {
             if (getParentFragmentManager().getBackStackEntryCount() > 0)
                 getParentFragmentManager().popBackStack();
@@ -111,6 +113,8 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
 
         mCheckButton.setOnClickListener(v -> checkPackUpdate());
         mUpdateButton.setOnClickListener(v -> showPackUpdateSheet(mPackUpdate));
+        mAddModsButton.setOnClickListener(v -> Tools.swapFragment(requireActivity(),
+                ModDownloadFragment.class, ModDownloadFragment.TAG, null));
 
         AnimUtils.fadeSlideIn(mPackCard, 0);
         loadMods();

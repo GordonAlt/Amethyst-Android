@@ -567,6 +567,25 @@
     <string name="mods_enable">Enable</string>
     <string name="mods_disable">Disable</string>
 
+    <!-- Add mods (Modrinth downloader) -->
+    <string name="mods_add_button">ADD MODS</string>
+    <string name="mods_download_title">Add mods</string>
+    <string name="mods_download_search_hint">Search mods…</string>
+    <string name="mods_download_empty">No mods found. Try another search.</string>
+    <string name="mods_download_loading">Searching Modrinth…</string>
+    <string name="mods_download_no_network">No network connection</string>
+    <string name="mods_download_error">Could not search mods: %1$s</string>
+    <string name="mods_download_versions_loading">Loading versions…</string>
+    <string name="mods_download_no_versions">No compatible versions for this Minecraft version and loader.</string>
+    <string name="mods_download_button">Download</string>
+    <string name="mods_download_downloading">Downloading mod…</string>
+    <string name="mods_download_done">Mod downloaded</string>
+    <string name="mods_download_failed">Download failed: %1$s</string>
+    <string name="mods_download_exists_title">File already exists</string>
+    <string name="mods_download_exists_body">A file named %1$s already exists. Overwrite it?</string>
+    <string name="mods_download_overwrite">Overwrite</string>
+    <string name="mods_download_downloads">%1$d downloads</string>
+
     <!-- Control editor extras -->
     <string name="customctrl_theme_on">Minecraft theme: On</string>
     <string name="customctrl_theme_off">Minecraft theme: Off</string>
