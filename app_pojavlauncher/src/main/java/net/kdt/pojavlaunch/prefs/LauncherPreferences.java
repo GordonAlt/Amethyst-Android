@@ -109,7 +109,8 @@ public class LauncherPreferences {
         PREF_BUTTON_ALL_CAPS = DEFAULT_PREF.getBoolean("buttonAllCaps", true);
         PREF_DUMP_SHADERS = DEFAULT_PREF.getBoolean("dump_shaders", false);
         PREF_DEADZONE_SCALE = ((float) DEFAULT_PREF.getInt("gamepad_deadzone_scale", 100))/100f;
-        PREF_BIG_CORE_AFFINITY = DEFAULT_PREF.getBoolean("bigCoreAffinity", false);
+        // On the Redmi K50 Gaming Edition the big core switch is on by default.
+        PREF_BIG_CORE_AFFINITY = DEFAULT_PREF.getBoolean("bigCoreAffinity", K50Tuning.isK50Gaming());
         PREF_SODIUM_MIXIN_WORKAROUND = DEFAULT_PREF.getBoolean("sodium_mixin_workaround", true);
         PREF_ZINK_PREFER_SYSTEM_DRIVER = DEFAULT_PREF.getBoolean("zinkPreferSystemDriver", false);
         PREF_DOWNLOAD_SOURCE = DEFAULT_PREF.getString("downloadSource", "default");
@@ -165,6 +166,9 @@ public class LauncherPreferences {
         if (deviceRam < 3064) return 936;
         if (deviceRam < 4096) return 1144;
         if (deviceRam < 6144) return 1536;
+        // Redmi K50 Gaming Edition (12 GB): 4 GB heap keeps GC pauses short. This is
+        // only the default; a value the user picked is never changed.
+        if (K50Tuning.isK50Gaming()) return K50Tuning.DEFAULT_HEAP_MB;
         return 2048; //Default RAM allocation for 64 bits
     }
 
@@ -244,7 +248,11 @@ public class LauncherPreferences {
         };
          */
         MGConfigJson.put("enableANGLE", Tools.useANGLE ? 3 : 2);
-        MGConfigJson.put("enableNoError", Integer.parseInt(DEFAULT_PREF.getString("mg_renderer_setting_errorSetting", "0")));
+        // Redmi K50 Gaming Edition: when the user never set these two options, skip GL
+        // error checks (less CPU overhead on Adreno 730) and use a 512 MB shader cache
+        // (fewer shader compile stalls while moving). Saved user values still win.
+        boolean k50Tuning = K50Tuning.isK50Gaming();
+        MGConfigJson.put("enableNoError", Integer.parseInt(DEFAULT_PREF.getString("mg_renderer_setting_errorSetting", k50Tuning ? "1" : "0")));
 
         // These guys are SwitchPreferences so they get special treatment, they need to be converted to ints
         int computeShaderext = DEFAULT_PREF.getBoolean("mg_renderer_computeShaderext", false) ? 1 : 0;
@@ -259,7 +267,7 @@ public class LauncherPreferences {
         if (multidrawOrder != null && !multidrawOrder.isEmpty()) {
             MGConfigJson.put("multidrawOrder", multidrawOrder);
         }
-        MGConfigJson.put("maxGlslCacheSize", Integer.parseInt(DEFAULT_PREF.getString("mg_renderer_setting_glsl_cache_size", "256")));
+        MGConfigJson.put("maxGlslCacheSize", Integer.parseInt(DEFAULT_PREF.getString("mg_renderer_setting_glsl_cache_size", k50Tuning ? "512" : "256")));
         File configFile = new File(Tools.DIR_DATA + "/MobileGlues", "config.json");
         FileUtils.ensureParentDirectory(configFile);
         try {

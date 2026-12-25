@@ -299,7 +299,7 @@
 
 
     <string name="preference_force_big_core_title">Force the renderer to run on the big core</string>
-    <string name="preference_force_big_core_desc">Forces the Minecraft render thread to run on the core with the highest maximum frequency.</string>
+    <string name="preference_force_big_core_desc">Pins Minecraft threads to the fastest CPU cores. On Redmi K50 Gaming Edition this is the 4 big cores (cpu4-7).</string>
     <string name="version_select_hint">Select a version</string>
     <string name="forge_dl_progress">Downloading installer for %s</string>
     <string name="forge_dl_searching">Searching for Forge version number</string>

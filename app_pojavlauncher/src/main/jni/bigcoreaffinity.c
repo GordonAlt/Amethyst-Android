@@ -19,6 +19,29 @@ void bigcore_format_cpu_path(char* buffer, unsigned int cpu_core) {
 }
 
 void bigcore_set_affinity() {
+    // Redmi K50 Gaming Edition (Snapdragon 8 Gen 1, SM8450) tuning.
+    // CPU layout on this chip:
+    //   cpu0-3 = Cortex-A510 (little cores)
+    //   cpu4-6 = Cortex-A710 (big cores)
+    //   cpu7   = Cortex-X2 (prime core)
+    // POJAV_K50_TUNING=1 is set by K50Tuning.isK50Gaming() in Java. When it is set,
+    // pin the current thread to cpu4-7: the render thread and the heavy Java threads
+    // then run on the 4 big cores, and the 4 little cores stay free for background
+    // work. Every JVM thread created later inherits this mask.
+    const char* k50Tuning = getenv("POJAV_K50_TUNING");
+    if (k50Tuning != NULL && strcmp(k50Tuning, "1") == 0
+            && access("/sys/devices/system/cpu/cpu7/cpufreq/cpuinfo_max_freq", R_OK) == 0) {
+        cpu_set_t k50_affinity_set;
+        CPU_ZERO(&k50_affinity_set);
+        for (int cpu = 4; cpu <= 7; cpu++) CPU_SET_S(cpu, CPU_SETSIZE, &k50_affinity_set);
+        if (sched_setaffinity(0, CPU_SETSIZE, &k50_affinity_set) != 0) {
+            printf("bigcore: K50 tuning: setting affinity failed: %s\n", strerror(errno));
+        } else {
+            printf("bigcore: K50 tuning: pinned current thread (and child JVM threads) to the 4 big cores, cpu4-7\n");
+        }
+        return;
+    }
+
     char path_buffer[PATH_MAX];
     char freq_buffer[FREQ_MAX];
     unsigned long core_freq;

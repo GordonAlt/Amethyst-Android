@@ -272,6 +272,9 @@ public class JREUtils {
         }
 
         if(LauncherPreferences.PREF_BIG_CORE_AFFINITY) envMap.put("POJAV_BIG_CORE_AFFINITY", "1");
+        // Tells the native big core code that this is a Redmi K50 Gaming Edition
+        // (Snapdragon 8 Gen 1). The big core switch then pins to cpu4-7.
+        if (K50Tuning.isK50Gaming()) envMap.put("POJAV_K50_TUNING", "1");
         envMap.put("AWTSTUB_WIDTH", Integer.toString(CallbackBridge.windowWidth > 0 ? CallbackBridge.windowWidth : CallbackBridge.physicalWidth));
         envMap.put("AWTSTUB_HEIGHT", Integer.toString(CallbackBridge.windowHeight > 0 ? CallbackBridge.windowHeight : CallbackBridge.physicalHeight));
 
@@ -370,6 +373,25 @@ public class JREUtils {
         // Overridden by us to specify the exact number of cores that the android system has
         purgeArg(userArgs, "-XX:ActiveProcessorCount");
 
+        // Redmi K50 Gaming Edition JVM tuning (nothing is added on other phones).
+        // G1 with short pauses, a bigger young generation and GC threads limited to the
+        // 4 big cores (cpu4-7). Args the user already set are left alone.
+        if (K50Tuning.isK50Gaming()) {
+            addK50Arg(userArgs, "-XX:+UseG1GC", "-XX:+UseG1GC", "-XX:-UseG1GC", "-XX:+UseZGC",
+                    "-XX:+UseShenandoahGC", "-XX:+UseParallelGC", "-XX:+UseSerialGC");
+            addK50Arg(userArgs, "-XX:MaxGCPauseMillis=12", "-XX:MaxGCPauseMillis");
+            addK50Arg(userArgs, "-XX:G1HeapRegionSize=16m", "-XX:G1HeapRegionSize");
+            addK50Arg(userArgs, "-XX:G1NewSizePercent=30", "-XX:G1NewSizePercent");
+            addK50Arg(userArgs, "-XX:G1MaxNewSizePercent=40", "-XX:G1MaxNewSizePercent");
+            addK50Arg(userArgs, "-XX:ParallelGCThreads=" + K50Tuning.BIG_CORE_COUNT, "-XX:ParallelGCThreads");
+            addK50Arg(userArgs, "-XX:ConcGCThreads=2", "-XX:ConcGCThreads");
+            if (LauncherPreferences.PREF_RAM_ALLOCATION > K50Tuning.DEFAULT_HEAP_MB) {
+                Logger.appendToLog("K50 tuning: heap is " + LauncherPreferences.PREF_RAM_ALLOCATION
+                        + " MB. " + K50Tuning.DEFAULT_HEAP_MB + " MB is the suggested value for this phone."
+                        + " Settings > Java keeps your value if you chose it.");
+            }
+        }
+
         //Add automatically generated args
         userArgs.add("-Xms" + LauncherPreferences.PREF_RAM_ALLOCATION + "M");
         userArgs.add("-Xmx" + LauncherPreferences.PREF_RAM_ALLOCATION + "M");
@@ -416,6 +438,21 @@ public class JREUtils {
         chdir(gameDirectory == null ? Tools.DIR_GAME_NEW : gameDirectory.getAbsolutePath());
         userArgs.add(0,"java"); //argv[0] is the program name according to C standard.
 
+        // Redmi K50 Gaming Edition: raise the priority of this thread before the JVM starts.
+        // The JVM and Minecraft threads are created after this point and inherit the nicer
+        // value. Failure is ignored (some ROMs do not allow it).
+        if (K50Tuning.isK50Gaming()) {
+            try {
+                int oldPriority = android.os.Process.getThreadPriority(android.os.Process.myTid());
+                if (oldPriority > android.os.Process.THREAD_PRIORITY_DISPLAY) {
+                    android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_DISPLAY);
+                    Logger.appendToLog("K50 tuning: thread priority raised from " + oldPriority + " to "
+                            + android.os.Process.THREAD_PRIORITY_DISPLAY);
+                }
+            } catch (Throwable t) {
+                Logger.appendToLog("K50 tuning: could not raise thread priority: " + t);
+            }
+        }
         final int exitCode = VMLauncher.launchJVM(userArgs.toArray(new String[0]));
         Logger.appendToLog("Java Exit code: " + exitCode);
         if (exitCode != 0) {
@@ -603,6 +640,16 @@ public class JREUtils {
             String arg = args.next();
             if(arg.startsWith(argStart)) args.remove();
         }
+    }
+
+    /** Add a tuning argument only if the user did not already set the same option. */
+    private static void addK50Arg(List<String> argList, String arg, String... existingPrefixes) {
+        for (String existing : argList) {
+            for (String prefix : existingPrefixes) {
+                if (existing.equals(prefix) || existing.startsWith(prefix + "=")) return;
+            }
+        }
+        argList.add(arg);
     }
     private static final int EGL_OPENGL_ES_BIT = 0x0001;
     private static final int EGL_OPENGL_ES2_BIT = 0x0004;
