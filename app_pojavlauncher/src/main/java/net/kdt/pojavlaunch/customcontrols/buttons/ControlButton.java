@@ -89,7 +89,22 @@ public class ControlButton extends TextView implements ControlInterface {
 
         setText(properties.name);
         setContentDescription(properties.name);
-        if (ControlTheme.isThemed()) {
+        if (mIconDrawable != null) {
+            // The whole button is the chosen icon: no label, no card behind it.
+            setText("");
+            setGravity(Gravity.CENTER);
+            setPadding(0, 0, 0, 0);
+            setMaxLines(1);
+            setEllipsize(null);
+            setBackground(null);
+            if (mProperties.isToggle) {
+                mRectPaint.setColor(0xFF2E7D32);
+                mRectPaint.setAlpha(120);
+            } else {
+                mRectPaint.setColor(Color.WHITE);
+                mRectPaint.setAlpha(70);
+            }
+        } else if (ControlTheme.isThemed()) {
             setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
             setPadding(2, 2, 2, (int) Tools.dpToPx(4));
             setTextSize(TypedValue.COMPLEX_UNIT_PX, Tools.dpToPx(9));
@@ -136,30 +151,26 @@ public class ControlButton extends TextView implements ControlInterface {
         int intrinsicHeight = mIconDrawable.getIntrinsicHeight();
         if (intrinsicWidth <= 0) intrinsicWidth = 1;
         if (intrinsicHeight <= 0) intrinsicHeight = 1;
-        float maxSize = Math.min(getWidth(), getHeight()) * (ControlTheme.isThemed() ? 0.58f : 0.72f);
-        float scale = Math.min(maxSize / intrinsicWidth, maxSize / intrinsicHeight);
+        // Fill the whole button with the icon, cropping the overflow evenly (center crop).
+        float scale = Math.max(getWidth() / (float) intrinsicWidth, getHeight() / (float) intrinsicHeight);
         int drawWidth = Math.max(1, Math.round(intrinsicWidth * scale));
         int drawHeight = Math.max(1, Math.round(intrinsicHeight * scale));
         int left = (getWidth() - drawWidth) / 2;
-        int top;
-        if (ControlTheme.isThemed()) {
-            top = Math.max(Math.round(getHeight() * 0.05f), Math.round((getHeight() * 0.72f - drawHeight) / 2f));
-        } else {
-            top = (getHeight() - drawHeight) / 2;
-        }
+        int top = (getHeight() - drawHeight) / 2;
         mIconDrawable.setBounds(left, top, left + drawWidth, top + drawHeight);
         mIconDrawable.draw(canvas);
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
-        if (ControlTheme.isThemed() && (mProperties.icon == null || mProperties.icon.isEmpty())) {
-            ControlTheme.drawIcon(canvas, getContext(), mProperties, getWidth(), getHeight());
-        }
         if (mIconDrawable != null) {
             drawChosenIcon(canvas);
+        } else {
+            if (ControlTheme.isThemed()) {
+                ControlTheme.drawIcon(canvas, getContext(), mProperties, getWidth(), getHeight());
+            }
+            super.onDraw(canvas);
         }
-        super.onDraw(canvas);
         if (mIsToggled || (!mProperties.isToggle && isActivated())) {
             if (ControlTheme.isThemed()) {
                 float border = Math.max(2f, Math.min(4f * getResources().getDisplayMetrics().density,

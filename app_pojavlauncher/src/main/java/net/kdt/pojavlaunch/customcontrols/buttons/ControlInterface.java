@@ -113,6 +113,11 @@ public interface ControlInterface extends View.OnLongClickListener, GrabListener
      * Apply the background according to properties
      */
     default void setBackground() {
+        if (getProperties().icon != null && !getProperties().icon.isEmpty()) {
+            // A chosen icon replaces the whole button, so no card is drawn behind it.
+            getControlView().setBackground(null);
+            return;
+        }
         ControlLayout parent = getControlLayoutParent();
         float scale = parent == null ? 1f : parent.getLayoutScale() / 100f;
         if (ControlTheme.isThemed()) {
