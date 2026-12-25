@@ -20,6 +20,7 @@ import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.ImageView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.Keep;
@@ -50,7 +51,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Objects;
 
-import fr.spse.extended_view.ExtendedTextView;
 
 public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.OnItemSelectedListener {
     public mcAccountSpinner(@NonNull Context context) {
@@ -342,15 +342,16 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
         if(mSelectecAccount != null){
             View layout = getSelectedView();
             if(layout != null){
-                ExtendedTextView view = layout.findViewById(R.id.account_item);
-                Bitmap bitmap = mSelectecAccount.getSkinFace();
-                if(bitmap != null) {
-                    mHeadDrawable = new BitmapDrawable(getResources(), bitmap);
-                    view.setCompoundDrawables(mHeadDrawable, null, null, null);
-                }else{
-                    view.setCompoundDrawables(null, null, null, null);
+                ImageView icon = layout.findViewById(R.id.account_item_icon);
+                if(icon != null) {
+                    Bitmap bitmap = mSelectecAccount.getSkinFace();
+                    if(bitmap != null) {
+                        mHeadDrawable = new BitmapDrawable(getResources(), bitmap);
+                        icon.setImageDrawable(mHeadDrawable);
+                    } else {
+                        icon.setImageResource(R.drawable.ic_logo_block);
+                    }
                 }
-                view.postProcessDrawables();
             }
         }
 
@@ -361,35 +362,44 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
 
     private class AccountAdapter extends ArrayAdapter<String> {
 
-        private final HashMap<String, Drawable> mImageCache = new HashMap<>();
+        private final HashMap<String, Drawable> mAccountImageCache = new HashMap<>();
+    private Drawable getAccountHeadDrawable(String username) {
+        Drawable accountHead = mAccountImageCache.get(username);
+        if (accountHead == null) {
+            Bitmap face = MinecraftAccount.getSkinFace(username);
+            if (face != null) accountHead = new BitmapDrawable(getResources(), face);
+            else accountHead = ResourcesCompat.getDrawable(getResources(), R.drawable.ic_logo_block, null);
+            if (accountHead != null) mAccountImageCache.put(username, accountHead);
+        }
+        return accountHead;
+    }
+
         public AccountAdapter(@NonNull Context context, int resource, @NonNull String[] objects) {
             super(context, resource, objects);
         }
 
         @Override
         public View getDropDownView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
-            if(convertView == null){
+            if(convertView == null || !"drop".equals(convertView.getTag())){
                 convertView = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_minecraft_account, parent, false);
+                convertView.setTag("drop");
             }
 
-            ExtendedTextView textview = convertView.findViewById(R.id.account_item);
+            TextView textview = convertView.findViewById(R.id.account_item);
+            ImageView accountIcon = convertView.findViewById(R.id.account_item_icon);
             ImageView deleteButton = convertView.findViewById(R.id.delete_account_button);
             textview.setText(super.getItem(position));
 
             // Handle the "Add account section"
             if(position == 0) {
-                textview.setCompoundDrawables(ResourcesCompat.getDrawable(parent.getResources(), R.drawable.ic_add, null), null, null, null);
+                accountIcon.setImageDrawable(ResourcesCompat.getDrawable(parent.getResources(), R.drawable.ic_add, null));
+                accountIcon.setColorFilter(getResources().getColor(R.color.mc_green_light));
                 deleteButton.setVisibility(View.GONE);
             }
             else {
                 String username = super.getItem(position);
-                Drawable accountHead = mImageCache.get(username);
-                if (accountHead == null){
-                    accountHead = new BitmapDrawable(parent.getResources(), MinecraftAccount.getSkinFace(username));
-                    mImageCache.put(username, accountHead);
-                }
-                textview.setCompoundDrawables(accountHead, null, null, null);
-
+                accountIcon.setColorFilter(null);
+                accountIcon.setImageDrawable(getAccountHeadDrawable(username));
                 deleteButton.setVisibility(View.VISIBLE);
                 deleteButton.setOnClickListener(v -> {
                     showDeleteDialog(getContext(), position);
@@ -398,14 +408,23 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
             return convertView;
         }
 
-
-
         @NonNull
         @Override
         public View getView(int position, View convertView, @NonNull ViewGroup parent) {
-            View view = getDropDownView(position, convertView, parent);
-            view.findViewById(R.id.delete_account_button).setVisibility(View.GONE);
-            return view;
+            if(convertView == null || !"collapsed".equals(convertView.getTag())){
+                convertView = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_minecraft_account_collapsed, parent, false);
+                convertView.setTag("collapsed");
+            }
+            TextView textview = convertView.findViewById(R.id.account_item);
+            ImageView accountIcon = convertView.findViewById(R.id.account_item_icon);
+            textview.setText(super.getItem(position));
+            String username = super.getItem(position);
+            if(position == 0) {
+                accountIcon.setImageResource(R.drawable.ic_logo_block);
+            } else {
+                accountIcon.setImageDrawable(getAccountHeadDrawable(username));
+            }
+            return convertView;
         }
 
         private void showDeleteDialog(Context context, int position) {

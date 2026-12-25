@@ -24,11 +24,12 @@
         app:layout_constraintTop_toTopOf="parent">
 
         <ImageView
-            android:layout_width="@dimen/_34sdp"
-            android:layout_height="@dimen/_34sdp"
-            android:layout_marginBottom="@dimen/_10sdp"
+            android:layout_width="@dimen/_42sdp"
+            android:layout_height="@dimen/_42sdp"
+            android:layout_marginBottom="@dimen/_8sdp"
             android:contentDescription="@string/launcher_logo_title"
-            android:src="@drawable/ic_launcher_pixel" />
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_logo_block" />
 
         <LinearLayout
             android:id="@+id/nav_home"
@@ -245,6 +246,7 @@
                     android:drawableEnd="@drawable/spinner_arrow"
                     android:ellipsize="end"
                     android:singleLine="true"
+                    android:textColor="@color/primary_text"
                     app:drawableEndPadding="@dimen/_10sdp"
                     app:drawableEndSize="@dimen/_14sdp"
                     app:drawableStartIntegerScaling="true"

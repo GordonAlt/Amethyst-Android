@@ -27,14 +27,18 @@
             android:layout_weight="1"
             android:background="@drawable/launcher_account_card"
             android:dropDownWidth="@dimen/_240sdp"
-            android:dropDownVerticalOffset="@dimen/_42sdp" />
+            android:dropDownVerticalOffset="@dimen/_42sdp"
+            android:popupBackground="@drawable/launcher_dropdown_panel"
+            android:popupElevation="@dimen/_8sdp"
+            android:spinnerMode="dropdown" />
 
         <ImageView
-            android:layout_width="@dimen/_22sdp"
-            android:layout_height="@dimen/_22sdp"
+            android:layout_width="@dimen/_30sdp"
+            android:layout_height="@dimen/_30sdp"
             android:layout_marginStart="@dimen/_8sdp"
             android:contentDescription="@null"
-            android:src="@drawable/ic_launcher_pixel" />
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_logo_block" />
 
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/launcher_brand_text"

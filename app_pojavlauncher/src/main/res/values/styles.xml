@@ -11,7 +11,9 @@
         <item name="colorPrimary">@color/mc_sidebar</item>
         <item name="colorPrimaryDark">@color/background_status_bar</item>
         <item name="colorAccent">@color/mc_green_light</item>
-        <item name="preferenceTheme">@style/PreferenceThemeOverlay.v14.Material</item>
+        <item name="preferenceTheme">@style/LauncherPreferenceTheme</item>
+        <item name="colorControlActivated">@color/mc_green_light</item>
+        <item name="android:colorControlActivated">@color/mc_green_light</item>
 
         <item name="android:textSize">@dimen/_12ssp</item>
 
@@ -105,5 +107,42 @@
         <item name="android:id">@id/dimension_tracker</item>
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">match_parent</item>
+    </style>
+
+    <!-- Launcher settings screen styling -->
+    <style name="LauncherPreferenceTheme" parent="PreferenceThemeOverlay">
+        <item name="preferenceStyle">@style/LauncherPreferenceRow</item>
+        <item name="preferenceCategoryStyle">@style/LauncherPreferenceCategory</item>
+        <item name="switchPreferenceCompatStyle">@style/LauncherPreferenceSwitchRow</item>
+        <item name="switchPreferenceStyle">@style/LauncherPreferenceSwitchRow</item>
+        <item name="dialogPreferenceStyle">@style/LauncherPreferenceRow</item>
+        <item name="editTextPreferenceStyle">@style/LauncherPreferenceRow</item>
+        <item name="preferenceScreenStyle">@style/LauncherPreferenceRow</item>
+        <item name="preferenceFragmentCompatStyle">@style/LauncherPreferenceFragment</item>
+    </style>
+
+    <style name="LauncherPreferenceRow" parent="@style/Preference.Material">
+        <item name="android:layout">@layout/pref_item_launcher</item>
+        <item name="allowDividerAbove">false</item>
+        <item name="allowDividerBelow">false</item>
+        <item name="singleLineTitle">false</item>
+    </style>
+
+    <style name="LauncherPreferenceSwitchRow" parent="@style/Preference.SwitchPreferenceCompat.Material">
+        <item name="android:layout">@layout/pref_item_launcher_switch</item>
+        <item name="allowDividerAbove">false</item>
+        <item name="allowDividerBelow">false</item>
+        <item name="singleLineTitle">false</item>
+    </style>
+
+    <style name="LauncherPreferenceCategory" parent="@style/Preference.Category.Material">
+        <item name="android:layout">@layout/pref_category_launcher</item>
+        <item name="allowDividerAbove">false</item>
+        <item name="allowDividerBelow">false</item>
+    </style>
+
+    <style name="LauncherPreferenceFragment" parent="@style/PreferenceFragment.Material">
+        <item name="android:divider">@null</item>
+        <item name="allowDividerAfterLastItem">false</item>
     </style>
 </resources>

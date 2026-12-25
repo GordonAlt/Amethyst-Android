@@ -371,6 +371,7 @@
     <string name="preference_category_experimental_settings">Experimental fuckury</string>
     <string name="preference_category_java_tweaks">Java Tweaks</string>
     <string name="preference_category_main_categories">Categories</string>
+    <string name="preference_category_system">System</string>
     <string name="preference_category_miscellaneous">Miscellaneous settings</string>
     <string name="preference_category_video">Video settings</string>
     <string name="notification_permission_dialog_title">Permission request</string>
@@ -592,7 +593,7 @@
     <string name="launcher_rail_mods">Mods</string>
     <string name="launcher_rail_controls">Controls</string>
     <string name="launcher_rail_install">Install</string>
-    <string name="launcher_rail_log">Share log</string>
+    <string name="launcher_rail_log">Log</string>
     <string name="launcher_rail_folder">Folder</string>
     <string name="launcher_rail_settings">Settings</string>
     <string name="launcher_play_hint">Ready to play</string>

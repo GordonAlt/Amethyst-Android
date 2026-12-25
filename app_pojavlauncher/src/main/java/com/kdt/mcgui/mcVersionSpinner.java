@@ -1,14 +1,14 @@
 package com.kdt.mcgui;
 
-import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
-import static net.kdt.pojavlaunch.fragments.ProfileEditorFragment.DELETED_PROFILE;
-
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.transition.Slide;
 import android.transition.Transition;
 import android.util.AttributeSet;
+import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -94,15 +94,19 @@ public class mcVersionSpinner extends ExtendedTextView {
         mProfileAdapter.reloadProfiles();
     }
 
+    private int dp(int value) {
+        return Math.round(getResources().getDisplayMetrics().density * value);
+    }
+
     /** Initialize various behaviors */
     private void init(){
         // Setup various attributes
         setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimensionPixelSize(R.dimen._12ssp));
         setGravity(Gravity.CENTER_VERTICAL);
-        int startPadding = getContext().getResources().getDimensionPixelOffset(R.dimen._17sdp);
-        int endPadding = getContext().getResources().getDimensionPixelOffset(R.dimen._5sdp);
+        int startPadding = getResources().getDimensionPixelOffset(R.dimen._12sdp);
+        int endPadding = getResources().getDimensionPixelOffset(R.dimen._8sdp);
         setPaddingRelative(startPadding, 0, endPadding, 0);
-        setCompoundDrawablePadding(startPadding);
+        setCompoundDrawablePadding(getResources().getDimensionPixelOffset(R.dimen._10sdp));
 
         int profileIndex;
         String extra_value = (String) ExtraCore.consumeValue(ExtraConstants.REFRESH_VERSION_SPINNER);
@@ -117,18 +121,15 @@ public class mcVersionSpinner extends ExtendedTextView {
 
         // Popup window behavior
         setOnClickListener(new OnClickListener() {
-            final int offset = -getContext().getResources().getDimensionPixelOffset(R.dimen._4sdp);
             @Override
             public void onClick(View v) {
                 if(mPopupWindow == null) getPopupWindow();
 
                 if(mPopupWindow.isShowing()){
-                    mPopupWindow.dismiss();
+                    hidePopup(true);
                     return;
                 }
-                mPopupWindow.showAsDropDown(mcVersionSpinner.this, 0, offset);
-                // Post() is required for the layout inflation phase
-                post(() -> mListView.setSelection(mSelectedIndex));
+                showPopup();
             }
         });
     }
@@ -139,6 +140,60 @@ public class mcVersionSpinner extends ExtendedTextView {
             Tools.swapFragment((FragmentActivity) getContext(), ProfileTypeSelectFragment.class,
                     ProfileTypeSelectFragment.TAG, null);
         }
+    }
+
+    /** Size the rounded panel to the available space and show it above the profile card when possible */
+    private void showPopup() {
+        DisplayMetrics dm = getResources().getDisplayMetrics();
+        int screenWidth = dm.widthPixels;
+        int screenHeight = dm.heightPixels;
+        int margin = dp(10);
+        int gap = getResources().getDimensionPixelSize(R.dimen._6sdp);
+        int rowHeight = getResources().getDimensionPixelSize(R.dimen.launcher_popup_row_height);
+        int panelPadding = getResources().getDimensionPixelSize(R.dimen._12sdp);
+        int topLimit = dp(8);
+        int bottomLimit = screenHeight - dp(16);
+
+        int[] location = new int[2];
+        getLocationOnScreen(location);
+        int anchorLeft = location[0];
+        int anchorTop = location[1];
+        int anchorBottom = anchorTop + getHeight();
+
+        int rows = Math.max(1, mProfileAdapter.getCount());
+        int contentHeight = rows * rowHeight + panelPadding;
+        int maxHeight = (int) (screenHeight * 0.55f);
+        int width = Math.max(getWidth() + dp(50), dp(240));
+        width = Math.min(width, screenWidth - anchorLeft - margin);
+        width = Math.max(width, Math.min(getWidth(), screenWidth - 2 * margin));
+        width = Math.min(width, screenWidth - 2 * margin);
+
+        int height = Math.min(contentHeight, maxHeight);
+        int availableAbove = anchorTop - topLimit - gap;
+        int availableBelow = bottomLimit - anchorBottom - gap;
+        int minHeight = rowHeight + panelPadding;
+        int yOffset;
+        if (height <= availableAbove) {
+            // Above the profile card
+            yOffset = -(getHeight() + gap + height);
+        } else if (availableBelow >= availableAbove) {
+            // Not enough room above: open below and keep it on screen
+            height = Math.min(height, Math.max(availableBelow, minHeight));
+            height = Math.min(height, Math.max(rowHeight + panelPadding, bottomLimit - anchorTop - getHeight() - gap));
+            yOffset = gap;
+        } else {
+            height = Math.min(height, Math.max(availableAbove, minHeight));
+            yOffset = -(getHeight() + gap + height);
+        }
+        if (height < minHeight) height = minHeight;
+
+        mPopupWindow.setWidth(width);
+        mPopupWindow.setHeight(height);
+        mPopupWindow.showAsDropDown(this, 0, yOffset);
+        // Post() is required for the layout inflation phase
+        post(() -> {
+            if (mListView != null) mListView.setSelection(mSelectedIndex);
+        });
     }
 
 
@@ -158,8 +213,9 @@ public class mcVersionSpinner extends ExtendedTextView {
             }
         });
 
-        mPopupWindow = new PopupWindow(mListView, MATCH_PARENT, getContext().getResources().getDimensionPixelOffset(R.dimen._184sdp));
-        mPopupWindow.setElevation(5);
+        mPopupWindow = new PopupWindow(mListView, getWidth(), getResources().getDimensionPixelOffset(R.dimen._184sdp));
+        mPopupWindow.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        mPopupWindow.setElevation(dp(10));
         mPopupWindow.setClippingEnabled(false);
 
         // Block clicking outside of the popup window

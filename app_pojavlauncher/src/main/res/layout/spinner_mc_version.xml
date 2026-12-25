@@ -1,13 +1,19 @@
-<ListView
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
+<?xml version="1.0" encoding="utf-8"?>
+<ListView xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/list_view"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:scrollbars="vertical"
+    android:background="@drawable/launcher_dropdown_panel"
+    android:clipToPadding="false"
+    android:divider="@android:color/transparent"
+    android:dividerHeight="0dp"
     android:fadeScrollbars="false"
-    android:scrollbarThumbVertical="@color/minebutton_color"
-    android:paddingVertical="@dimen/_14sdp"
-    android:scrollbarSize="@dimen/padding_medium"
-    android:background="@color/background_bottom_bar"
-    android:divider="@null" />
+    android:listSelector="@android:color/transparent"
+    android:overScrollMode="never"
+    android:paddingStart="@dimen/_6sdp"
+    android:paddingTop="@dimen/_6sdp"
+    android:paddingEnd="@dimen/_6sdp"
+    android:paddingBottom="@dimen/_6sdp"
+    android:scrollbarSize="@dimen/_3sdp"
+    android:scrollbarThumbVertical="@color/mc_green_light"
+    android:scrollbars="vertical" />

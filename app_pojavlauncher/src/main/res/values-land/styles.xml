@@ -11,7 +11,9 @@
         <item name="colorPrimary">@color/mc_sidebar</item>
         <item name="colorPrimaryDark">@color/background_status_bar</item>
         <item name="colorAccent">@color/mc_green_light</item>
-        <item name="preferenceTheme">@style/PreferenceThemeOverlay.v14.Material</item>
+        <item name="preferenceTheme">@style/LauncherPreferenceTheme</item>
+        <item name="colorControlActivated">@color/mc_green_light</item>
+        <item name="android:colorControlActivated">@color/mc_green_light</item>
 
         <item name="android:textSize">@dimen/_12ssp</item>
 

@@ -25,6 +25,13 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         view.setBackgroundColor(getResources().getColor(R.color.background_app));
         super.onViewCreated(view, savedInstanceState);
+        // Keep the card list clear of the top bar and give room for the floating back button
+        View list = view.findViewById(androidx.preference.R.id.recycler_view);
+        if (list != null) {
+            float density = getResources().getDisplayMetrics().density;
+            list.setPadding(Math.round(density * 4f), Math.round(density * 8f),
+                    Math.round(density * 4f), Math.round(density * 92f));
+        }
     }
 
     @Override

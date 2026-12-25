@@ -7,4 +7,5 @@
     <dimen name="launcher_topbar_height">48dp</dimen>
     <dimen name="launcher_hero_title_size">@dimen/_22ssp</dimen>
     <dimen name="launcher_play_height">@dimen/_50sdp</dimen>
+    <dimen name="launcher_popup_row_height">54dp</dimen>
 </resources>

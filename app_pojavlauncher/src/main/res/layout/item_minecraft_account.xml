@@ -1,37 +1,49 @@
-<LinearLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_height="@dimen/_42sdp"
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:orientation="horizontal">
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/_6sdp"
+    android:paddingTop="@dimen/_2sdp"
+    android:paddingEnd="@dimen/_6sdp"
+    android:paddingBottom="@dimen/_2sdp">
 
-    <fr.spse.extended_view.ExtendedTextView
-        android:id="@+id/account_item"
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1"
-        android:textSize="@dimen/_13ssp"
-        android:textColor="@color/primary_text"
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_48sdp"
+        android:background="@drawable/launcher_dropdown_row"
         android:gravity="center_vertical"
-        android:ellipsize="end"
-        android:singleLine="true"
-        android:maxLines="1"
-        android:drawablePadding="@dimen/_6sdp"
+        android:orientation="horizontal"
         android:paddingStart="@dimen/_8sdp"
-        app:drawableStartSize="@dimen/_26sdp"
-        tools:text="HELLO THERE"
-        tools:drawableStart="@mipmap/ic_launcher"
-        tools:ignore="RtlSymmetry" />
+        android:paddingEnd="@dimen/_2sdp">
 
-    <!-- Fun fact, if I put an Image button, the spinner fails to put an onclick listener on the extended view -->
-    <ImageView
-        android:id="@+id/delete_account_button"
-        android:layout_width="@dimen/_42sdp"
-        android:layout_height="match_parent"
-        android:background="?attr/selectableItemBackground"
-        android:contentDescription="@string/global_delete"
-        android:src="@drawable/ic_menu_delete_forever"
-        android:padding="@dimen/padding_moderate" />
+        <ImageView
+            android:id="@+id/account_item_icon"
+            android:layout_width="@dimen/_28sdp"
+            android:layout_height="@dimen/_28sdp"
+            android:contentDescription="@null"
+            android:scaleType="fitCenter" />
 
+        <TextView
+            android:id="@+id/account_item"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/_10sdp"
+            android:layout_marginEnd="@dimen/_4sdp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:singleLine="true"
+            android:textColor="@color/primary_text"
+            android:textSize="@dimen/_13ssp" />
+
+        <ImageView
+            android:id="@+id/delete_account_button"
+            android:layout_width="@dimen/_38sdp"
+            android:layout_height="@dimen/_38sdp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/global_delete"
+            android:padding="@dimen/_9sdp"
+            android:src="@drawable/ic_menu_delete_forever" />
+    </LinearLayout>
 </LinearLayout>
