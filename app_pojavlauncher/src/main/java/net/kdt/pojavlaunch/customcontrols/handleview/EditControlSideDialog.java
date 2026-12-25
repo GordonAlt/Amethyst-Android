@@ -503,6 +503,7 @@ public class EditControlSideDialog extends SideDialogView {
         }
         final List<String> allNames = new ArrayList<>(Arrays.asList(ControlData.BUTTON_ICON_NAMES));
         final List<String> filtered = new ArrayList<>(allNames);
+        final String currentIcon = current;
 
         LinearLayout container = new LinearLayout(context);
         container.setOrientation(LinearLayout.VERTICAL);
@@ -573,7 +574,7 @@ public class EditControlSideDialog extends SideDialogView {
                 }
 
                 String tileName = position == 0 ? "" : filtered.get(position - 1);
-                if (tileName.equals(current)) {
+                if (tileName.equals(currentIcon)) {
                     tile.setBackgroundColor(0x663DDC84);
                 }
 
