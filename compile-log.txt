@@ -1,8 +1,0 @@
-exit=1
-412:/home/runner/work/Amethyst-Android/Amethyst-Android/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/ModDownloadFragment.java:52: error: package ModDownloadAdapter does not exist
-415:/home/runner/work/Amethyst-Android/Amethyst-Android/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/ModDownloadFragment.java:108: error: incompatible types: ModDownloadFragment cannot be converted to ClickListener
-418:/home/runner/work/Amethyst-Android/Amethyst-Android/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/ModDownloadFragment.java:475: error: method does not override or implement a method from a supertype
-432:FAILURE: Build failed with an exception.
-440:  /home/runner/work/Amethyst-Android/Amethyst-Android/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/ModDownloadFragment.java:108: error: incompatible types: ModDownloadFragment cannot be converted to ClickListener
-445:  /home/runner/work/Amethyst-Android/Amethyst-Android/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/ModDownloadFragment.java:475: error: method does not override or implement a method from a supertype
-449:  /home/runner/work/Amethyst-Android/Amethyst-Android/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/ModDownloadFragment.java:52: error: package ModDownloadAdapter does not exist

@@ -49,7 +49,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-public class ModDownloadFragment extends Fragment implements ModDownloadAdapter.ClickListener {
+public class ModDownloadFragment extends Fragment {
     public static final String TAG = "ModDownloadFragment";
 
     private static final String MODRINTH_API = "https://api.modrinth.com/v2";
@@ -105,7 +105,7 @@ public class ModDownloadFragment extends Fragment implements ModDownloadAdapter.
         if (mContext.getMcVersion() != null) profileText += " · " + mContext.getMcVersion();
         mProfileNameView.setText(profileText);
 
-        mAdapter = new ModDownloadAdapter(requireContext(), this);
+        mAdapter = new ModDownloadAdapter(requireContext(), this::openVersionSheet);
         mRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         mRecyclerView.setAdapter(mAdapter);
 
@@ -470,11 +470,6 @@ public class ModDownloadFragment extends Fragment implements ModDownloadAdapter.
                 }
             });
         });
-    }
-
-    @Override
-    public void onClick(ModHit hit) {
-        openVersionSheet(hit);
     }
 
     // ---------------------------------------------------------------- network helpers
