@@ -585,6 +585,11 @@
     <string name="mods_download_exists_body">A file named %1$s already exists. Overwrite it?</string>
     <string name="mods_download_overwrite">Overwrite</string>
     <string name="mods_download_downloads">%1$d downloads</string>
+    <string name="mods_dependency_needs">This mod needs these mods first.</string>
+    <string name="mods_dependency_download_all">Download all</string>
+    <string name="mods_dependency_installed">Installed</string>
+    <string name="mods_dependency_download">Download</string>
+    <string name="mods_dependency_main_hint">Download the needed mods first</string>
 
     <string name="curseforge_api_key">$2a$10$yVUOMWjAOEjVXMET3DQ4MeCaPZilVv1.jas3ihAJwJpMLBS6y/b8S</string>
     <string name="mods_download_platform_modrinth">Modrinth</string>

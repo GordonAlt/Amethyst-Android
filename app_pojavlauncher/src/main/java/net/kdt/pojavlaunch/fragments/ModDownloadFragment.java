@@ -11,6 +11,7 @@ import android.widget.AdapterView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -77,6 +78,9 @@ public class ModDownloadFragment extends Fragment {
     private String mSelectedLoader;
     private String mSelectedVersion;
     private boolean mIgnoreVersionCallback = false;
+    private View mDependencySheetView;
+    private List<Dependency> mDependencySheetDeps;
+    private boolean mDependencyLookupFailed = false;
     private final List<AnimatedBottomSheet> mSheets = new ArrayList<>();
 
     public ModDownloadFragment() {
@@ -423,10 +427,10 @@ public class ModDownloadFragment extends Fragment {
                         .setTitle(R.string.mods_download_exists_title)
                         .setMessage(getString(R.string.mods_download_exists_body, finalName))
                         .setNegativeButton(android.R.string.cancel, null)
-                        .setPositiveButton(R.string.mods_download_overwrite, (d, w) -> doDownload(finalFile.url, finalName, progress, progressText, confirmButton, cancelButton, sheetRef))
+                        .setPositiveButton(R.string.mods_download_overwrite, (d, w) -> beginDownloadAfterDependencies(hit, finalFile, finalName, chosen, progress, progressText, confirmButton, cancelButton, sheetRef))
                         .show();
             } else {
-                doDownload(finalFile.url, finalName, progress, progressText, confirmButton, cancelButton, sheetRef);
+                beginDownloadAfterDependencies(hit, finalFile, finalName, chosen, progress, progressText, confirmButton, cancelButton, sheetRef);
             }
         });
 
@@ -470,6 +474,421 @@ public class ModDownloadFragment extends Fragment {
                 }
             });
         });
+    }
+
+    private void beginDownloadAfterDependencies(ModHit hit, ModFile mainFile, String mainFileName,
+                                               ModVersion chosen, PixelProgressView progress, TextView progressText,
+                                               MineButton confirmButton, MineButton cancelButton,
+                                               AnimatedBottomSheet[] sheetRef) {
+        List<Dependency> dependencies = chosen.dependencies == null ? new ArrayList<>()
+                : new ArrayList<>(chosen.dependencies);
+        if (dependencies.isEmpty()) {
+            doDownload(mainFile.url, mainFileName, progress, progressText, confirmButton, cancelButton, sheetRef);
+            return;
+        }
+
+        confirmButton.setEnabled(false);
+        cancelButton.setEnabled(false);
+        progress.setVisibility(View.VISIBLE);
+        progress.setIndeterminate(true);
+        progressText.setVisibility(View.VISIBLE);
+        progressText.setText(R.string.mods_download_versions_loading);
+
+        final String mcVersion = selectedVersionValue();
+        final String loaderLabel = mSelectedLoader;
+        final String loaderKey = (loaderLabel == null || loaderLabel.equalsIgnoreCase(getString(R.string.mods_download_filter_all)))
+                ? null : loaderLabel.toLowerCase(Locale.ROOT);
+
+        PojavApplication.sExecutorService.execute(() -> {
+            String lookupError = null;
+            try {
+                resolveDependencies(mSource, dependencies, mcVersion, loaderKey, mCurseForgeKey);
+            } catch (Throwable t) {
+                lookupError = t.getMessage() == null ? "Dependency lookup failed" : t.getMessage();
+            }
+            for (Dependency dep : dependencies) {
+                if (dep.filename != null && !dep.filename.trim().isEmpty()
+                        && new File(mContext.modsDir, new File(dep.filename).getName()).exists()) {
+                    dep.installed = true;
+                }
+            }
+            final String finalError = lookupError;
+            final List<Dependency> finalDependencies = dependencies;
+            runOnUi(() -> {
+                if (sheetRef[0] != null) sheetRef[0].dismiss();
+                showDependencySheet(hit, mainFileName, mainFile, finalDependencies, finalError);
+            });
+        });
+    }
+
+    private void resolveDependencies(String source, List<Dependency> dependencies, String mcVersion,
+                                     String loaderKey, String curseforgeKey) throws Exception {
+        if (dependencies.isEmpty()) return;
+
+        if (SOURCE_MODRINTH.equals(source)) {
+            JSONArray ids = new JSONArray();
+            for (Dependency dep : dependencies) ids.put(dep.projectId);
+            String json = get(MODRINTH_API + "/projects?ids=" + urlEncode(ids.toString()));
+            JSONArray projects = new JSONArray(json);
+            java.util.Map<String, String> titles = new java.util.HashMap<>();
+            java.util.Map<String, String> icons = new java.util.HashMap<>();
+            for (int i = 0; i < projects.length(); i++) {
+                JSONObject p = projects.optJSONObject(i);
+                if (p == null) continue;
+                titles.put(p.optString("id"), p.optString("title"));
+                icons.put(p.optString("id"), p.optString("icon_url"));
+            }
+            for (Dependency dep : dependencies) {
+                dep.title = titles.containsKey(dep.projectId) ? titles.get(dep.projectId) : dep.projectId;
+                dep.iconUrl = icons.containsKey(dep.projectId) ? icons.get(dep.projectId) : "";
+            }
+        } else {
+            JSONArray ids = new JSONArray();
+            for (Dependency dep : dependencies) {
+                try {
+                    ids.put(Long.parseLong(dep.projectId));
+                } catch (NumberFormatException ignored) {
+                }
+            }
+            String body = "{\"modIds\":" + ids.toString() + "}";
+            String json = post(CURSEFORGE_API + "/mods", body, curseforgeKey);
+            JSONObject obj = new JSONObject(json);
+            JSONArray data = obj.optJSONArray("data");
+            java.util.Map<String, String> titles = new java.util.HashMap<>();
+            java.util.Map<String, String> icons = new java.util.HashMap<>();
+            if (data != null) {
+                for (int i = 0; i < data.length(); i++) {
+                    JSONObject m = data.optJSONObject(i);
+                    if (m == null) continue;
+                    titles.put(String.valueOf(m.optLong("id")), m.optString("name"));
+                    JSONObject logo = m.optJSONObject("logo");
+                    icons.put(String.valueOf(m.optLong("id")), logo == null ? "" : logo.optString("thumbnailUrl"));
+                }
+            }
+            for (Dependency dep : dependencies) {
+                dep.title = titles.containsKey(dep.projectId) ? titles.get(dep.projectId) : dep.projectId;
+                dep.iconUrl = icons.containsKey(dep.projectId) ? icons.get(dep.projectId) : "";
+            }
+        }
+
+        for (Dependency dep : dependencies) {
+            try {
+                if (SOURCE_MODRINTH.equals(source)) {
+                    ModFile file = null;
+                    if (dep.versionId != null && !dep.versionId.trim().isEmpty()) {
+                        String json = get(MODRINTH_API + "/version/" + urlEncode(dep.versionId));
+                        JSONObject v = new JSONObject(json);
+                        file = pickModrinthFile(v);
+                    } else {
+                        List<ModVersion> versions = fetchVersions(SOURCE_MODRINTH, dep.projectId, mcVersion, loaderKey, null);
+                        if (versions == null || versions.isEmpty()) throw new Exception("No compatible version");
+                        file = pickFile(versions.get(0));
+                    }
+                    if (file == null || file.url == null || file.url.trim().isEmpty())
+                        throw new Exception("No download URL");
+                    dep.filename = file.filename;
+                    dep.url = file.url;
+                    dep.size = file.size;
+                } else {
+                    List<ModVersion> versions = fetchVersions(SOURCE_CURSEFORGE, dep.projectId, mcVersion, loaderKey, curseforgeKey);
+                    if (versions == null || versions.isEmpty()) throw new Exception("No compatible version");
+                    ModFile file = pickFile(versions.get(0));
+                    if (file == null || file.url == null || file.url.trim().isEmpty())
+                        throw new Exception("No download URL");
+                    dep.filename = file.filename;
+                    dep.url = file.url;
+                    dep.size = file.size;
+                }
+            } catch (Throwable t) {
+                dep.error = t.getMessage() == null ? "Dependency lookup failed" : t.getMessage();
+            }
+        }
+    }
+
+    private static ModFile pickModrinthFile(JSONObject version) {
+        JSONArray files = version.optJSONArray("files");
+        if (files == null) return null;
+        for (int i = 0; i < files.length(); i++) {
+            JSONObject fo = files.optJSONObject(i);
+            if (fo == null) continue;
+            if (fo.optBoolean("primary")) {
+                String fn = fo.optString("filename");
+                if (fn.toLowerCase().endsWith(".jar")) {
+                    ModFile mf = new ModFile();
+                    mf.url = fo.optString("url");
+                    mf.filename = fn;
+                    mf.size = fo.optLong("size");
+                    mf.primary = true;
+                    return mf;
+                }
+            }
+        }
+        for (int i = 0; i < files.length(); i++) {
+            JSONObject fo = files.optJSONObject(i);
+            if (fo == null) continue;
+            String fn = fo.optString("filename");
+            if (fn.toLowerCase().endsWith(".jar")) {
+                ModFile mf = new ModFile();
+                mf.url = fo.optString("url");
+                mf.filename = fn;
+                mf.size = fo.optLong("size");
+                mf.primary = fo.optBoolean("primary");
+                return mf;
+            }
+        }
+        return null;
+    }
+
+    private void showDependencySheet(ModHit hit, String mainFileName, ModFile mainFile,
+                                     List<Dependency> dependencies, String lookupError) {
+        if (!isAdded() || getContext() == null) return;
+        View content = LayoutInflater.from(requireContext()).inflate(R.layout.sheet_mod_dependencies, null);
+        TextView title = content.findViewById(R.id.sheet_mod_deps_title);
+        TextView message = content.findViewById(R.id.sheet_mod_deps_message);
+        TextView errorView = content.findViewById(R.id.sheet_mod_deps_error);
+        MineButton downloadAllButton = content.findViewById(R.id.sheet_mod_deps_download_all);
+        LinearLayout list = content.findViewById(R.id.sheet_mod_deps_list);
+        TextView hint = content.findViewById(R.id.sheet_mod_deps_hint);
+        PixelProgressView progress = content.findViewById(R.id.sheet_mod_deps_progress);
+        TextView progressText = content.findViewById(R.id.sheet_mod_deps_progress_text);
+        MineButton cancelButton = content.findViewById(R.id.sheet_mod_deps_cancel);
+        MineButton confirmButton = content.findViewById(R.id.sheet_mod_deps_confirm);
+
+        title.setText(hit.title);
+        message.setText(R.string.mods_dependency_needs);
+        if (lookupError != null && !lookupError.trim().isEmpty()) {
+            errorView.setVisibility(View.VISIBLE);
+            errorView.setText(getString(R.string.mods_download_error, lookupError));
+        } else {
+            errorView.setVisibility(View.GONE);
+        }
+
+        mDependencySheetView = content;
+        mDependencySheetDeps = dependencies;
+        mDependencyLookupFailed = lookupError != null && !lookupError.trim().isEmpty();
+
+        final AnimatedBottomSheet[] sheetRef = new AnimatedBottomSheet[1];
+        cancelButton.setOnClickListener(v -> {
+            if (sheetRef[0] != null) sheetRef[0].dismiss();
+        });
+
+        if (dependencies.isEmpty()) {
+            downloadAllButton.setVisibility(View.GONE);
+        } else {
+            downloadAllButton.setVisibility(View.VISIBLE);
+            downloadAllButton.setOnClickListener(v -> {
+                for (Dependency dep : dependencies) {
+                    downloadDependency(dep);
+                }
+            });
+        }
+
+        int green = ContextCompat.getColor(requireContext(), R.color.mc_green_light);
+        int normal = ContextCompat.getColor(requireContext(), R.color.primary_text);
+        int grey = ContextCompat.getColor(requireContext(), R.color.secondary_text);
+
+        for (Dependency dep : dependencies) {
+            View row = LayoutInflater.from(requireContext()).inflate(R.layout.item_mod_dependency, list, false);
+            ImageView icon = row.findViewById(R.id.item_dep_icon);
+            TextView name = row.findViewById(R.id.item_dep_name);
+            TextView size = row.findViewById(R.id.item_dep_size);
+            PixelProgressView rowProgress = row.findViewById(R.id.item_dep_progress);
+            TextView rowProgressText = row.findViewById(R.id.item_dep_progress_text);
+            MineButton button = row.findViewById(R.id.item_dep_download);
+
+            dep.rowView = row;
+            dep.iconView = icon;
+            dep.nameView = name;
+            dep.sizeView = size;
+            dep.progressView = rowProgress;
+            dep.progressTextView = rowProgressText;
+            dep.buttonView = button;
+
+            name.setText(dep.title == null ? dep.projectId : dep.title);
+            size.setText(formatSize(dep.size));
+            icon.setTag(dep.iconUrl);
+            icon.setImageResource(R.drawable.ic_menu_mods);
+            if (dep.iconUrl != null && !dep.iconUrl.isEmpty()) {
+                final String url = dep.iconUrl;
+                PojavApplication.sExecutorService.execute(() -> {
+                    try {
+                        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                        c.setConnectTimeout(15000);
+                        c.setReadTimeout(15000);
+                        InputStream in = c.getInputStream();
+                        Bitmap bmp = BitmapFactory.decodeStream(in);
+                        in.close();
+                        c.disconnect();
+                        if (bmp != null) {
+                            Tools.runOnUiThread(() -> {
+                                if (url.equals(icon.getTag())) icon.setImageBitmap(bmp);
+                            });
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                });
+            }
+
+            button.setOnClickListener(v -> downloadDependency(dep));
+            list.addView(row);
+        }
+
+        for (Dependency dep : dependencies) {
+            updateDependencyRow(dep, green, normal, grey);
+        }
+
+        updateDependencyMainState();
+
+        confirmButton.setOnClickListener(v -> {
+            File target = new File(mContext.modsDir, new File(mainFileName).getName());
+            if (target.exists()) {
+                new AlertDialog.Builder(requireContext())
+                        .setTitle(R.string.mods_download_exists_title)
+                        .setMessage(getString(R.string.mods_download_exists_body, new File(mainFileName).getName()))
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.mods_download_overwrite, (d, w) ->
+                                doDownload(mainFile.url, mainFileName, progress, progressText, confirmButton, cancelButton, sheetRef))
+                        .show();
+            } else {
+                doDownload(mainFile.url, mainFileName, progress, progressText, confirmButton, cancelButton, sheetRef);
+            }
+        });
+
+        progress.setVisibility(View.GONE);
+        progressText.setVisibility(View.GONE);
+        sheetRef[0] = trackSheet(AnimatedBottomSheet.show(requireContext(), content));
+    }
+
+    private void updateDependencyMainState() {
+        if (mDependencySheetView == null) return;
+        MineButton confirmButton = mDependencySheetView.findViewById(R.id.sheet_mod_deps_confirm);
+        TextView hint = mDependencySheetView.findViewById(R.id.sheet_mod_deps_hint);
+        if (confirmButton == null) return;
+        int normal = ContextCompat.getColor(requireContext(), R.color.primary_text);
+        int grey = ContextCompat.getColor(requireContext(), R.color.secondary_text);
+        List<Dependency> deps = mDependencySheetDeps == null ? new ArrayList<>() : mDependencySheetDeps;
+        boolean allInstalled = mDependencyLookupFailed || deps.isEmpty();
+        if (!allInstalled) {
+            allInstalled = true;
+            for (Dependency d : deps) {
+                if (!d.installed) {
+                    allInstalled = false;
+                    break;
+                }
+            }
+        }
+        confirmButton.setEnabled(allInstalled);
+        confirmButton.setTextColor(allInstalled ? normal : grey);
+        if (hint != null) hint.setVisibility(allInstalled ? View.GONE : View.VISIBLE);
+    }
+
+    private void downloadDependency(Dependency dep) {
+        if (dep == null || dep.installed || dep.downloading || dep.url == null) return;
+        dep.downloading = true;
+        int green = ContextCompat.getColor(requireContext(), R.color.mc_green_light);
+        int normal = ContextCompat.getColor(requireContext(), R.color.primary_text);
+        int grey = ContextCompat.getColor(requireContext(), R.color.secondary_text);
+        updateDependencyRow(dep, green, normal, grey);
+        if (dep.progressView != null) {
+            dep.progressView.setVisibility(View.VISIBLE);
+            dep.progressView.setIndeterminate(true);
+        }
+        if (dep.progressTextView != null) {
+            dep.progressTextView.setVisibility(View.VISIBLE);
+            dep.progressTextView.setText(R.string.mods_download_downloading);
+        }
+        if (dep.buttonView != null) dep.buttonView.setEnabled(false);
+
+        PojavApplication.sExecutorService.execute(() -> {
+            String err = null;
+            try {
+                downloadFile(dep.url, dep.filename, mContext.modsDir, (percent, message) -> runOnUi(() -> {
+                    if (dep.progressView == null) return;
+                    if (percent >= 0) dep.progressView.setProgress(percent);
+                    else dep.progressView.setIndeterminate(true);
+                    if (dep.progressTextView != null) {
+                        dep.progressTextView.setText(percent >= 0
+                                ? getString(R.string.mods_downloading_percent, percent)
+                                : getString(R.string.mods_download_downloading));
+                    }
+                }));
+            } catch (Throwable t) {
+                err = t.getMessage() == null ? "Download failed" : t.getMessage();
+            }
+            final String finalError = err;
+            runOnUi(() -> {
+                dep.downloading = false;
+                if (finalError == null) {
+                    dep.installed = true;
+                    if (dep.progressView != null) dep.progressView.setVisibility(View.GONE);
+                    if (dep.progressTextView != null) dep.progressTextView.setVisibility(View.GONE);
+                } else {
+                    if (dep.progressView != null) dep.progressView.setVisibility(View.GONE);
+                    if (dep.progressTextView != null) {
+                        dep.progressTextView.setVisibility(View.VISIBLE);
+                        dep.progressTextView.setText(getString(R.string.mods_download_failed, finalError));
+                    }
+                }
+                updateDependencyRow(dep, green, normal, grey);
+                updateDependencyMainState();
+            });
+        });
+    }
+
+    private void updateDependencyRow(Dependency dep, int green, int normal, int grey) {
+        if (dep.buttonView == null) return;
+        if (dep.installed) {
+            dep.buttonView.setText(R.string.mods_dependency_installed);
+            dep.buttonView.setEnabled(false);
+            dep.buttonView.setTextColor(green);
+            dep.buttonView.setCompoundDrawablesWithIntrinsicBounds(0, 0, R.drawable.ic_check_accent, 0);
+        } else if (dep.downloading) {
+            dep.buttonView.setText(R.string.mods_download_downloading);
+            dep.buttonView.setEnabled(false);
+            dep.buttonView.setTextColor(grey);
+            dep.buttonView.setCompoundDrawablesWithIntrinsicBounds(0, 0, 0, 0);
+        } else if (dep.url == null) {
+            dep.buttonView.setText(R.string.mods_download_failed);
+            dep.buttonView.setEnabled(false);
+            dep.buttonView.setTextColor(grey);
+            dep.buttonView.setCompoundDrawablesWithIntrinsicBounds(0, 0, 0, 0);
+        } else {
+            dep.buttonView.setText(R.string.mods_dependency_download);
+            dep.buttonView.setEnabled(true);
+            dep.buttonView.setTextColor(normal);
+            dep.buttonView.setCompoundDrawablesWithIntrinsicBounds(0, 0, 0, 0);
+        }
+    }
+
+    private String formatSize(long size) {
+        if (size <= 0) return "";
+        if (size < 1024) return size + " B";
+        if (size < 1024 * 1024) return String.format(Locale.US, "%.1f KB", size / 1024.0);
+        return String.format(Locale.US, "%.1f MB", size / (1024.0 * 1024.0));
+    }
+
+    private static String post(String url, String body, String apiKey) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setRequestMethod("POST");
+        c.setConnectTimeout(20000);
+        c.setReadTimeout(20000);
+        c.setDoOutput(true);
+        c.setRequestProperty("User-Agent", userAgent());
+        c.setRequestProperty("Accept", "application/json");
+        c.setRequestProperty("Content-Type", "application/json");
+        if (apiKey != null && !apiKey.isEmpty()) c.setRequestProperty("x-api-key", apiKey);
+        try (java.io.OutputStream os = c.getOutputStream()) {
+            os.write(body.getBytes("UTF-8"));
+        }
+        int code = c.getResponseCode();
+        InputStream s = (code >= 200 && code < 300) ? c.getInputStream() : c.getErrorStream();
+        StringBuilder sb = new StringBuilder();
+        byte[] buf = new byte[8192];
+        int r;
+        if (s != null) while ((r = s.read(buf)) != -1) sb.append(new String(buf, 0, r, "UTF-8"));
+        c.disconnect();
+        if (code < 200 || code >= 300) throw new Exception("HTTP " + code);
+        return sb.toString();
     }
 
     // ---------------------------------------------------------------- network helpers
@@ -622,6 +1041,21 @@ public class ModDownloadFragment extends Fragment {
                     String displayName = f.optString("displayName");
                     if (displayName == null || displayName.trim().isEmpty()) displayName = fileName;
                     ModVersion mv = new ModVersion(displayName, typeLabel, Collections.singletonList(mf));
+                    mv.dependencies = new ArrayList<>();
+                    JSONArray cfDeps = f.optJSONArray("dependencies");
+                    if (cfDeps != null) {
+                        for (int d = 0; d < cfDeps.length(); d++) {
+                            JSONObject depObj = cfDeps.optJSONObject(d);
+                            if (depObj == null) continue;
+                            if (depObj.optInt("relationType", -1) != 3) continue;
+                            long modId = depObj.optLong("modId", -1);
+                            if (modId <= 0) continue;
+                            Dependency dep = new Dependency();
+                            dep.projectId = String.valueOf(modId);
+                            dep.versionId = null;
+                            mv.dependencies.add(dep);
+                        }
+                    }
                     result.add(mv);
                 }
             }
@@ -642,6 +1076,7 @@ public class ModDownloadFragment extends Fragment {
             mv.versionNumber = (name != null && !name.isEmpty()) ? name : v.optString("version_number");
             mv.versionType = v.optString("version_type");
             mv.files = new ArrayList<>();
+            mv.dependencies = new ArrayList<>();
             JSONArray files = v.optJSONArray("files");
             if (files != null) {
                 for (int f = 0; f < files.length(); f++) {
@@ -653,6 +1088,25 @@ public class ModDownloadFragment extends Fragment {
                     mf.size = fo.optLong("size");
                     mf.primary = fo.optBoolean("primary");
                     mv.files.add(mf);
+                }
+            }
+            JSONArray mrDeps = v.optJSONArray("dependencies");
+            if (mrDeps != null) {
+                for (int d = 0; d < mrDeps.length(); d++) {
+                    JSONObject depObj = mrDeps.optJSONObject(d);
+                    if (depObj == null) continue;
+                    if (!"required".equals(depObj.optString("dependency_type"))) continue;
+                    String projectId = depObj.optString("project_id");
+                    if (projectId == null || projectId.trim().isEmpty()) continue;
+                    Dependency dep = new Dependency();
+                    dep.projectId = projectId;
+                    String versionId = depObj.optString("version_id");
+                    if (versionId == null || versionId.trim().isEmpty() || "null".equalsIgnoreCase(versionId.trim())) {
+                        dep.versionId = null;
+                    } else {
+                        dep.versionId = versionId;
+                    }
+                    mv.dependencies.add(dep);
                 }
             }
             result.add(mv);
@@ -807,6 +1261,7 @@ public class ModDownloadFragment extends Fragment {
         String versionNumber;
         String versionType;
         List<ModFile> files;
+        List<Dependency> dependencies;
 
         ModVersion() {
         }
@@ -823,6 +1278,29 @@ public class ModDownloadFragment extends Fragment {
             if (type.isEmpty()) return versionNumber == null ? "" : versionNumber;
             return (versionNumber == null ? "" : versionNumber) + "  (" + type + ")";
         }
+    }
+
+    // ---------------------------------------------------------------- dependency data
+
+    static class Dependency {
+        String projectId;
+        String versionId;
+        String title;
+        String iconUrl;
+        String filename;
+        String url;
+        long size;
+        boolean installed;
+        boolean downloading;
+        String error;
+
+        View rowView;
+        ImageView iconView;
+        TextView nameView;
+        TextView sizeView;
+        PixelProgressView progressView;
+        TextView progressTextView;
+        MineButton buttonView;
     }
 
     // ---------------------------------------------------------------- adapter

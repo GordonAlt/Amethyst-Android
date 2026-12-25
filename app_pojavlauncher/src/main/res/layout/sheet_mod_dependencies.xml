@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/background_card"
+    android:orientation="vertical"
+    android:padding="@dimen/padding_heavy">
+
+    <TextView
+        android:id="@+id/sheet_mod_deps_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/primary_text"
+        android:textSize="@dimen/_13ssp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/sheet_mod_deps_message"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/padding_small"
+        android:text="@string/mods_dependency_needs"
+        android:textColor="@color/secondary_text"
+        android:textSize="@dimen/_10ssp" />
+
+    <TextView
+        android:id="@+id/sheet_mod_deps_error"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/padding_small"
+        android:textColor="@color/secondary_text"
+        android:textSize="@dimen/_10ssp"
+        android:visibility="gone" />
+
+    <com.kdt.mcgui.MineButton
+        android:id="@+id/sheet_mod_deps_download_all"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/padding_moderate"
+        android:text="@string/mods_dependency_download_all" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/padding_moderate"
+        android:maxHeight="@dimen/_220sdp">
+
+        <LinearLayout
+            android:id="@+id/sheet_mod_deps_list"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
+
+    <TextView
+        android:id="@+id/sheet_mod_deps_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/padding_small"
+        android:text="@string/mods_dependency_main_hint"
+        android:textColor="@color/secondary_text"
+        android:textSize="@dimen/_9ssp" />
+
+    <net.kdt.pojavlaunch.widget.PixelProgressView
+        android:id="@+id/sheet_mod_deps_progress"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_8sdp"
+        android:layout_marginTop="@dimen/padding_moderate"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/sheet_mod_deps_progress_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/padding_small"
+        android:textColor="@color/secondary_text"
+        android:textSize="@dimen/_9ssp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/padding_moderate"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <com.kdt.mcgui.MineButton
+            android:id="@+id/sheet_mod_deps_cancel"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/global_cancel" />
+
+        <com.kdt.mcgui.MineButton
+            android:id="@+id/sheet_mod_deps_confirm"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/padding_moderate"
+            android:layout_weight="1"
+            android:text="@string/mods_download_button" />
+    </LinearLayout>
+</LinearLayout>
