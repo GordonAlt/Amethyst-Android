@@ -238,6 +238,18 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
         return false;
     }
 
+    private String getInstalledGtnhVersion() {
+        try {
+            if (mContext != null && mContext.metadata != null && Tools.isValidString(mContext.metadata.versionName))
+                return mContext.metadata.versionName;
+            if (mContext != null && mContext.profile != null && Tools.isValidString(mContext.profile.name)) {
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("([0-9]+\\.[0-9]+(?:\\.[0-9]+)?)").matcher(mContext.profile.name);
+                if (m.find()) return m.group(1);
+            }
+        } catch (Throwable ignored) {}
+        return null;
+    }
+
     private void setupGtnh() {
         if (!isGtnhProfile()) {
             if (mGtnhButton != null) mGtnhButton.setVisibility(View.GONE);
@@ -252,7 +264,9 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
         }
         if (mGtnhStatus != null) {
             mGtnhStatus.setVisibility(View.VISIBLE);
-            mGtnhStatus.setText(R.string.gtnh_status_checking);
+            String installedVer = getInstalledGtnhVersion();
+            if (installedVer != null) mGtnhStatus.setText(getString(R.string.gtnh_status_installed, installedVer));
+            else mGtnhStatus.setText(R.string.gtnh_status_checking);
         }
     }
 
@@ -273,6 +287,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
         if (mContext == null || mContext.instanceDir == null) return;
         if (mGtnhButton != null) runOnUi(() -> mGtnhButton.setEnabled(false));
         PojavApplication.sExecutorService.execute(() -> {
+            final String oldVersion = getInstalledGtnhVersion();
             ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK);
             try {
                 setGtnhState(getStringSafe(R.string.gtnh_status_checking), 0, true);
@@ -367,13 +382,52 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
                 });
 
                 setGtnhState(getStringSafe(R.string.gtnh_status_installing), 100, true);
+                java.util.Set<String> newPackFiles = new java.util.HashSet<>();
+                try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(mrpackFile)) {
+                    if (zf.getEntry("modrinth.index.json") != null) {
+                        net.kdt.pojavlaunch.modloaders.modpacks.models.ModrinthIndex idx =
+                            net.kdt.pojavlaunch.Tools.GLOBAL_GSON.fromJson(
+                                net.kdt.pojavlaunch.Tools.read(net.kdt.pojavlaunch.utils.ZipUtils.getEntryStream(zf, "modrinth.index.json")),
+                                net.kdt.pojavlaunch.modloaders.modpacks.models.ModrinthIndex.class);
+                        if (idx != null && idx.files != null) {
+                            for (net.kdt.pojavlaunch.modloaders.modpacks.models.ModrinthIndex.ModrinthIndexFile f : idx.files) {
+                                if (f != null && f.path != null) newPackFiles.add(f.path);
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {}
+                try {
+                    net.kdt.pojavlaunch.modloaders.modpacks.ModUpdateChecker.removeStalePackMods(mContext.instanceDir, newPackFiles);
+                } catch (Throwable ignored) {}
                 net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthApi api = new net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthApi();
                 api.installMrpack(mrpackFile, mContext.instanceDir);
                 if (mContext.metadata != null) {
                     mContext.metadata.versionName = latestVersion;
                     mContext.metadata.updatedAt = System.currentTimeMillis();
+                    if (!newPackFiles.isEmpty()) mContext.metadata.packFiles = newPackFiles.toArray(new String[0]);
+                    if (mContext.metadata.title != null && oldVersion != null && mContext.metadata.title.contains(oldVersion)) {
+                        mContext.metadata.title = mContext.metadata.title.replace(oldVersion, latestVersion);
+                    }
                     try { mContext.metadata.write(mContext.instanceDir); } catch (Throwable ignored) {}
                 }
+                if (mContext.profile != null && mContext.profile.name != null) {
+                    String name = mContext.profile.name;
+                    if (oldVersion != null && name.contains(oldVersion)) {
+                        name = name.replace(oldVersion, latestVersion);
+                    } else if (!name.matches(".*\\d.*")) {
+                        name = name + " " + latestVersion;
+                    }
+                    mContext.profile.name = name;
+                    try { net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles.write(); } catch (Throwable ignored) {}
+                }
+                runOnUi(() -> {
+                    if (mProfileNameView != null) {
+                        String profileText = mContext.getDisplayName();
+                        if (mContext.getLoaderDisplayName() != null) profileText += " · " + mContext.getLoaderDisplayName();
+                        if (mContext.getMcVersion() != null) profileText += " · " + mContext.getMcVersion();
+                        mProfileNameView.setText(profileText);
+                    }
+                });
                 setGtnhState(getStringSafe(R.string.gtnh_status_done), 100, false);
             } catch (Throwable t) {
                 String msg = t.getMessage() == null ? "Unknown error" : t.getMessage();

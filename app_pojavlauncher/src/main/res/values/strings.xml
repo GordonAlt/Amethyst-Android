@@ -546,6 +546,7 @@
 
     <!-- GTNH Mobile updater -->
     <string name="gtnh_update_button">Update GTNH Mobile</string>
+    <string name="gtnh_status_installed">Installed: GTNH %1$s</string>
     <string name="gtnh_status_checking">Checking for GTNH updates…</string>
     <string name="gtnh_status_available">GTNH %1$s is available</string>
     <string name="gtnh_status_up_to_date">Your GTNH is up to date</string>

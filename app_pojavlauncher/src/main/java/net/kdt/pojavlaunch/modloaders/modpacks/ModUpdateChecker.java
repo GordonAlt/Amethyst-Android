@@ -680,7 +680,7 @@ public final class ModUpdateChecker {
      * Delete mods that were installed by the previous version of the pack but are
      * not part of the new version. User added mods are kept.
      */
-    private static void removeStalePackMods(File instanceDir, Set<String> newFiles) {
+    public static void removeStalePackMods(File instanceDir, Set<String> newFiles) {
         InstalledModpack metadata = InstalledModpack.read(instanceDir);
         if (metadata == null || metadata.packFiles == null) return;
         for (String oldPath : metadata.packFiles) {
