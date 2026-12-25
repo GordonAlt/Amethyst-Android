@@ -27,6 +27,8 @@ import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
+
 import com.kdt.SideDialogView;
 
 import net.kdt.pojavlaunch.EfficientAndroidLWJGLKeycode;

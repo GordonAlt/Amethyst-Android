@@ -278,6 +278,7 @@ public class MainMenuFragment extends Fragment {
             mMediaPlayer = null;
         }
         mBackgroundVideo = null;
+        mVersionSpinner = null;
         super.onDestroyView();
     }
 
@@ -294,12 +295,6 @@ public class MainMenuFragment extends Fragment {
     public void onResume() {
         super.onResume();
         if (mVersionSpinner != null) mVersionSpinner.reloadProfiles();
-    }
-
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        mVersionSpinner = null;
     }
 
     private void runInstallerWithConfirmation(boolean isCustomArgs) {
