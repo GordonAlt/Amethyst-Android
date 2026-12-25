@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <!-- App name part -->
-    <string name="app_name" translatable="false">AmythestPro</string>
+    <string name="app_name" translatable="false">AmythestTest</string>
 
     <!-- Action bar part -->
 
@@ -456,7 +456,7 @@
     <string name="mg_renderer_summary_gl43exts">May help with mod crashes. Disable if not needed, can cause crashes.</string>
     <string name="mg_renderer_title_computeShaderext">Advertise Experimental Compute Shader extension</string>
     <string name="mg_renderer_summary_computeShaderext">May help with shaderpack glitches. Disable if not needed, can cause crashes.</string>
-    <string name="app_short_name" translatable="false">AmythestPro</string>
+    <string name="app_short_name" translatable="false">AmythestTest</string>
     <string name="demo_versions_supported">Only Vanilla 1.3.1 and above are supported on demo accounts</string>
     <string name="demo_unsupported">Demo Profile not supported</string>
     <string name="change_account">Please change accounts to use this function</string>
@@ -490,6 +490,9 @@
     <string name="sodium_warning_title">Sodium detected!</string>
     <string name="sodium_warning_message">It appears you are using sodium, this is unsupported and may lead to graphical issues or crashes. Please remove it and all dependent mods.</string>
     <string name="delete_sodium">Delete Sodium and Launch</string>
+    <string name="preference_sodium_workaround_title">Sodium stability workaround</string>
+    <string name="preference_sodium_workaround_desc">Disables two Sodium optimizations that can crash on some devices. Turn off to test full Sodium speed. Turn back on if the game crashes or renders wrong.</string>
+    <string name="mg_renderer_multidraw_order">Multi-draw mode</string>
     <string name="sodium_override_title">Run sodium forcefully</string>
     <string name="sodium_override_summaryOff">Using sodium may cause visual bugs and crashes. You have been warned.</string>
     <string name="sodium_override_summaryOn">Sodium is not supported. No help will be given if you encounter any issues.</string>
@@ -623,7 +626,7 @@
     <string name="customctrl_spacing_value">Space between snapped buttons: %1$d dp</string>
 
     <!-- Launcher -->
-    <string name="launcher_logo_title">AMYTHESTPRO</string>
+    <string name="launcher_logo_title">AMYTHESTTEST</string>
     <string name="launcher_hero_title">MINECRAFT</string>
     <string name="launcher_hero_subtitle">JAVA EDITION</string>
     <string name="launcher_rail_play">Play</string>

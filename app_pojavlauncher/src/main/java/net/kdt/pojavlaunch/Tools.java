@@ -129,7 +129,7 @@ public final class Tools {
 
     // New since 3.3.1
     public static String DIR_ACCOUNT_NEW;
-    public static String DIR_GAME_HOME = Environment.getExternalStorageDirectory().getAbsolutePath() + "/games/AmythestPro";
+    public static String DIR_GAME_HOME = Environment.getExternalStorageDirectory().getAbsolutePath() + "/games/AmythestTest";
     public static String DIR_GAME_NEW;
     public static String GAME_PROFILES_FILE;
 
@@ -159,7 +159,7 @@ public final class Tools {
         if(SDK_INT >= 29) {
             return ctx.getExternalFilesDir(null);
         }else{
-            return new File(Environment.getExternalStorageDirectory(),"games/AmythestPro");
+            return new File(Environment.getExternalStorageDirectory(),"games/AmythestTest");
         }
     }
 
@@ -510,31 +510,41 @@ public final class Tools {
         javaArgList.add("-DZstdNativePath="+Tools.NATIVE_LIB_DIR+"/libzstd-jni-1.5.7-6-dhcompat.so");
         // We only ever reach this point when user has already used the force run switch
         boolean hasSodiumMod = false;
+        boolean applySodiumWorkaround = LauncherPreferences.PREF_SODIUM_MIXIN_WORKAROUND;
+        String[] sodiumMixinOverrides = {
+                "mixin.features.buffer_builder.intrinsics=false",
+                "mixin.features.chunk_rendering=false"
+        };
         for (String modName : sodiumMods) {
-            if (hasMods(sodiumMods)) {
+            if (hasMods(modName)) {
                 hasSodiumMod = true;
                 File mixinPropertiesConfigFile = new File(getGameDir(), "config/" + modName + "-mixins.properties");
                 // Write mixin configs to somewhat help stability. We don't want more people complaining.
-                String[] propertiesToAdd = {
-                        "mixin.features.buffer_builder.intrinsics=false",
-                        "mixin.features.chunk_rendering=false"
-                };
                 List<String> mixinPropertiesConfigStrings = null;
                 try {
                     mixinPropertiesConfigStrings = org.apache.commons.io.FileUtils.readLines(mixinPropertiesConfigFile, "UTF-8");
                 } catch (IOException ignored) {}
                 if (mixinPropertiesConfigStrings == null) {
+                    if (!applySodiumWorkaround) continue; // Nothing to remove
                     mixinPropertiesConfigStrings = new ArrayList<>();
                 }
-                for (String newLine : propertiesToAdd) {
-                    if (!mixinPropertiesConfigStrings.contains(newLine)) {
-                        mixinPropertiesConfigStrings.add(newLine);
+                boolean changed = false;
+                for (String newLine : sodiumMixinOverrides) {
+                    if (applySodiumWorkaround) {
+                        if (!mixinPropertiesConfigStrings.contains(newLine)) {
+                            mixinPropertiesConfigStrings.add(newLine);
+                            changed = true;
+                        }
+                    } else {
+                        while (mixinPropertiesConfigStrings.remove(newLine)) changed = true;
                     }
                 }
+                if (!changed) continue;
                 try {
+                    File parentDir = mixinPropertiesConfigFile.getParentFile();
+                    if (parentDir != null && !parentDir.exists()) parentDir.mkdirs();
                     org.apache.commons.io.FileUtils.writeLines(mixinPropertiesConfigFile, mixinPropertiesConfigStrings);
                 } catch (IOException ignored) {} // If we can't write it, we tried our best.
-
             }
         }
         // We use a janky lwjgl setup. We don't want more people complaining it crashes.

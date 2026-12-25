@@ -77,6 +77,20 @@
         <item>3</item>
         <item>4</item>
     </string-array>
+    <string-array name="mg_renderer_names_multidraw_order">
+        <item>Auto</item>
+        <item>Base Vertex</item>
+        <item>Indirect</item>
+        <item>Unroll (safe)</item>
+        <item>Native driver</item>
+    </string-array>
+    <string-array name="mg_renderer_values_multidraw_order">
+        <item></item>
+        <item>basevertex</item>
+        <item>indirect</item>
+        <item>unroll</item>
+        <item>native</item>
+    </string-array>
     <string-array name="mg_renderer_names_fsr">
         <item>Disabled</item>
         <item>Performance</item>

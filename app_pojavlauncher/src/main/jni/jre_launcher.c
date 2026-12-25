@@ -71,6 +71,7 @@ struct {
 } abort_waiter_data;
 
 _Noreturn extern void nominal_exit(int code, bool is_signal);
+extern void bigcore_set_affinity(void);
 
 _Noreturn static void* abort_waiter_thread(void* extraArg) {
     // Don't allow this thread to receive signals this thread is tracking.
@@ -155,6 +156,12 @@ static jint launchJVM(int margc, char** margv) {
    if (NULL == pJLI_Launch) {
        LOGE("JLI_Launch = NULL");
        return -1;
+   }
+
+   const char* bigCoreAffinity = getenv("POJAV_BIG_CORE_AFFINITY");
+   if (bigCoreAffinity != NULL && strcmp(bigCoreAffinity, "1") == 0) {
+       LOGD("Big core affinity enabled");
+       bigcore_set_affinity();
    }
 
    LOGD("Calling JLI_Launch");
