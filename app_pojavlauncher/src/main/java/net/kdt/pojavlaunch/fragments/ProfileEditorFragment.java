@@ -232,6 +232,26 @@ public class ProfileEditorFragment extends Fragment implements CropperUtils.Crop
     }
 
 
+    @Override
+    public void onStart() {
+        super.onStart();
+        hideSettingsButton();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        hideSettingsButton();
+    }
+
+    private void hideSettingsButton() {
+        View btn = getActivity() == null ? null : getActivity().findViewById(R.id.setting_button);
+        if (btn != null) {
+            btn.setVisibility(View.GONE);
+            btn.post(() -> btn.setVisibility(View.GONE));
+        }
+    }
+
     private void bindViews(@NonNull View view){
         mDefaultControl = view.findViewById(R.id.vprof_editor_ctrl_spinner);
         mDefaultRuntime = view.findViewById(R.id.vprof_editor_spinner_runtime);

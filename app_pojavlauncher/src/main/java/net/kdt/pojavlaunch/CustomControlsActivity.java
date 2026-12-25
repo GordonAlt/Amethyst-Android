@@ -1,6 +1,7 @@
 package net.kdt.pojavlaunch;
 
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.DocumentsContract;
@@ -44,6 +45,7 @@ public class CustomControlsActivity extends BaseActivity implements EditorExitab
 		super.onCreate(savedInstanceState);
 
 		setContentView(R.layout.activity_custom_controls);
+		Tools.updateWindowSize(this);
 
 		mControlLayout = findViewById(R.id.customctrl_controllayout);
 		mDrawerLayout = findViewById(R.id.customctrl_drawerlayout);
@@ -51,11 +53,11 @@ public class CustomControlsActivity extends BaseActivity implements EditorExitab
 		View mPullDrawerButton = findViewById(R.id.drawer_button);
 		final View controlHint = findViewById(R.id.control_hint);
 		if (controlHint != null) {
-			controlHint.postDelayed(() -> controlHint.animate().alpha(0f).setDuration(300).start(), 600000);
+			controlHint.postDelayed(() -> controlHint.animate().alpha(0f).setDuration(300).start(), 8000);
 			mControlLayout.setOnTouchListener((v, e) -> {
 				controlHint.animate().cancel();
 				controlHint.setAlpha(1f);
-				controlHint.postDelayed(() -> controlHint.animate().alpha(0f).setDuration(300).start(), 600000);
+				controlHint.postDelayed(() -> controlHint.animate().alpha(0f).setDuration(300).start(), 8000);
 				return false;
 			});
 		}
@@ -114,7 +116,6 @@ public class CustomControlsActivity extends BaseActivity implements EditorExitab
 			mDrawerLayout.closeDrawers();
 		});
 		mControlLayout.setModifiable(true);
-		showLayoutDiag(controlHint);
 		try {
 			mControlLayout.loadLayout(LauncherPreferences.PREF_DEFAULTCTRL_PATH);
 		}catch (IOException e) {
@@ -278,6 +279,13 @@ public class CustomControlsActivity extends BaseActivity implements EditorExitab
 	}
 
 	@Override
+	public void onConfigurationChanged(Configuration newConfig) {
+		super.onConfigurationChanged(newConfig);
+		Tools.updateWindowSize(this);
+		if (mControlLayout != null) mControlLayout.post(() -> mControlLayout.refreshControlButtonPositions());
+	}
+
+	@Override
 	public void onBackPressed() {
 		mControlLayout.askToExit(this);
 	}
@@ -285,24 +293,5 @@ public class CustomControlsActivity extends BaseActivity implements EditorExitab
 	@Override
 	public void exitEditor() {
 		super.onBackPressed();
-	}
-	private void showLayoutDiag(View hint) {
-		if (!(hint instanceof TextView)) return;
-		final TextView tv = (TextView) hint;
-		mControlLayout.postDelayed(() -> {
-			StringBuilder sb = new StringBuilder();
-			sb.append("s ").append(org.lwjgl.glfw.CallbackBridge.physicalWidth).append("x").append(org.lwjgl.glfw.CallbackBridge.physicalHeight);
-			sb.append(" v ").append(mControlLayout.getWidth()).append("x").append(mControlLayout.getHeight());
-			int n = 0;
-			for (net.kdt.pojavlaunch.customcontrols.buttons.ControlInterface b : mControlLayout.getButtonChildren()) {
-				if (n >= 5) break;
-				String nm = b.getProperties().name.replace("\n", " ");
-				if (nm.length() > 5) nm = nm.substring(0, 5);
-				sb.append(" | ").append(nm).append(" ").append(Math.round(b.getControlView().getY()));
-				n++;
-			}
-			tv.setText(sb.toString());
-			tv.setAlpha(1f);
-		}, 900);
 	}
 }

@@ -45,6 +45,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 
+import org.lwjgl.glfw.CallbackBridge;
+
 public class ControlLayout extends FrameLayout {
 	protected CustomControls mLayout;
 	/* Accessible when inside the game by ControlInterface implementations, cached for perf. */
@@ -110,6 +112,19 @@ public class ControlLayout extends FrameLayout {
 		}
 	}
 
+
+	@Override
+	protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+		super.onSizeChanged(w, h, oldw, oldh);
+		if (mModifiable && w > 0 && h > 0
+				&& (w != oldw || h != oldh
+					|| w != CallbackBridge.physicalWidth
+					|| h != CallbackBridge.physicalHeight)) {
+			CallbackBridge.physicalWidth = w;
+			CallbackBridge.physicalHeight = h;
+			post(this::refreshControlButtonPositions);
+		}
+	}
 
 	public void loadLayout(String jsonPath) throws IOException, JsonSyntaxException {
 		CustomControls layout = LayoutConverter.loadAndConvertIfNecessary(jsonPath);
