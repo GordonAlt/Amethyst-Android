@@ -33,6 +33,7 @@ import com.kdt.SideDialogView;
 
 import net.kdt.pojavlaunch.EfficientAndroidLWJGLKeycode;
 import net.kdt.pojavlaunch.R;
+import net.kdt.pojavlaunch.PojavApplication;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.colorselector.ColorSelector;
 import net.kdt.pojavlaunch.customcontrols.ControlData;
@@ -659,21 +660,26 @@ public class EditControlSideDialog extends SideDialogView {
 
     private void showKeybindActionPicker() {
         if (mCurrentlyEditedButton == null) return;
-        final List<KeybindActionScanner.Action> actions = KeybindActionScanner.scanActions();
-        android.widget.LinearLayout container = new android.widget.LinearLayout(mDialogContent.getContext());
+        android.content.Context context = mDialogContent.getContext();
+        android.widget.LinearLayout container = new android.widget.LinearLayout(context);
         container.setOrientation(android.widget.LinearLayout.VERTICAL);
-        final EditText search = new EditText(mDialogContent.getContext());
+        int pad = (int) Tools.dpToPx(8);
+        container.setPadding(pad, pad, pad, pad);
+
+        final android.widget.TextView statusText = new android.widget.TextView(context);
+        statusText.setText("Scanning mods...");
+        container.addView(statusText);
+
+        final EditText search = new EditText(context);
         search.setHint("Search actions");
         container.addView(search);
-        final android.widget.ListView listView = new android.widget.ListView(mDialogContent.getContext());
+        final android.widget.ListView listView = new android.widget.ListView(context);
         container.addView(listView);
 
-        final java.util.List<KeybindActionScanner.Action> filtered = new java.util.ArrayList<>(actions);
-        final android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(mDialogContent.getContext(),
+        final java.util.List<KeybindActionScanner.Action> actions = new java.util.ArrayList<>();
+        final java.util.List<KeybindActionScanner.Action> filtered = new java.util.ArrayList<>();
+        final android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(context,
                 android.R.layout.simple_list_item_1);
-        for (KeybindActionScanner.Action a : filtered) {
-            adapter.add((a.category == null ? "" : ("[" + a.category + "] ")) + a.label);
-        }
         listView.setAdapter(adapter);
 
         search.addTextChangedListener(new android.text.TextWatcher() {
@@ -695,7 +701,7 @@ public class EditControlSideDialog extends SideDialogView {
             }
         });
 
-        AlertDialog dialog = new AlertDialog.Builder(mDialogContent.getContext())
+        AlertDialog dialog = new AlertDialog.Builder(context)
                 .setTitle("Pick keybind action")
                 .setView(container)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -716,6 +722,26 @@ public class EditControlSideDialog extends SideDialogView {
         });
 
         dialog.show();
+
+        // Scan on a background thread so big jars do not block the UI.
+        PojavApplication.sExecutorService.execute(() -> {
+            final java.util.List<KeybindActionScanner.Action> result = KeybindActionScanner.scanActions();
+            final int jars = KeybindActionScanner.lastJarsScanned;
+            final int mods = KeybindActionScanner.lastModsWithActions;
+            Tools.runOnUiThread(() -> {
+                if (!dialog.isShowing()) return;
+                actions.clear();
+                actions.addAll(result);
+                filtered.clear();
+                filtered.addAll(result);
+                adapter.clear();
+                for (KeybindActionScanner.Action a : filtered) {
+                    adapter.add((a.category == null ? "" : ("[" + a.category + "] ")) + a.label);
+                }
+                adapter.notifyDataSetChanged();
+                statusText.setText(result.size() + " actions from " + mods + " mods (" + jars + " jars scanned)");
+            });
+        });
     }
 
     public void setCurrentlyEditedButton(ControlInterface button) {

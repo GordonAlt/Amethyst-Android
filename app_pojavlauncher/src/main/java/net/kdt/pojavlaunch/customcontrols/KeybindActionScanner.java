@@ -1,7 +1,9 @@
 package net.kdt.pojavlaunch.customcontrols;
 
-import net.kdt.pojavlaunch.LwjglGlfwKeycode;
+import android.util.Log;
+
 import net.kdt.pojavlaunch.Tools;
+import net.kdt.pojavlaunch.modloaders.modpacks.ModpackContext;
 import net.kdt.pojavlaunch.utils.MCOptionUtils;
 
 import java.io.BufferedReader;
@@ -28,15 +30,33 @@ public class KeybindActionScanner {
         public int boundKey;
     }
 
+    // Last scan statistics, for the picker count line.
+    public static volatile int lastJarsScanned = 0;
+    public static volatile int lastModsWithActions = 0;
+    public static volatile int lastActionsFound = 0;
+
     public static List<Action> scanActions() {
         Map<String, Action> byId = new LinkedHashMap<>();
         addBuiltin(byId);
 
-        File modsDir = new File(Tools.DIR_GAME_NEW, "mods");
+        // Use the currently selected profile's instance dir, not the global default.
+        File instanceDir;
+        try {
+            ModpackContext ctx = ModpackContext.fromCurrentProfile();
+            instanceDir = (ctx != null && ctx.instanceDir != null) ? ctx.instanceDir : new File(Tools.DIR_GAME_NEW);
+        } catch (Throwable t) {
+            instanceDir = new File(Tools.DIR_GAME_NEW);
+        }
+        File modsDir = new File(instanceDir, "mods");
+
+        int jarsScanned = 0;
+        int modsWithActions = 0;
         File[] jars = modsDir.isDirectory() ? modsDir.listFiles(f -> f != null && f.isFile()
                 && f.getName().toLowerCase().endsWith(".jar")) : null;
         if (jars != null) {
             for (File jar : jars) {
+                jarsScanned++;
+                boolean contributed = false;
                 try (ZipFile zf = new ZipFile(jar)) {
                     java.util.Enumeration<? extends ZipEntry> entries = zf.entries();
                     while (entries.hasMoreElements()) {
@@ -76,18 +96,22 @@ public class KeybindActionScanner {
                             Action a = new Action();
                             a.id = id;
                             a.label = ae.getValue();
+                            if (a.label == null || a.label.trim().isEmpty()) a.label = id;
                             a.category = (category == null || category.isEmpty()) ? "Mods" : category;
                             byId.put(id, a);
+                            contributed = true;
                         }
                     }
-                } catch (Throwable ignored) {
+                } catch (Throwable t) {
+                    Log.w("KeybindActionScanner", "Failed to scan jar: " + jar.getName() + " : " + t);
                 }
+                if (contributed) modsWithActions++;
             }
         }
 
-        // bound keys from options.txt
+        // bound keys from options.txt of the selected profile
         try {
-            MCOptionUtils.load(Tools.DIR_GAME_NEW);
+            MCOptionUtils.load(instanceDir.getAbsolutePath());
         } catch (Throwable ignored) {
         }
         for (Action a : byId.values()) {
@@ -105,6 +129,35 @@ public class KeybindActionScanner {
             }
             a.boundKey = code;
         }
+
+        // Include any keybind present in options.txt that has no lang label,
+        // falling back to the keybind id as the label so nothing is hidden.
+        try {
+            java.io.File optFile = new java.io.File(instanceDir, "options.txt");
+            Map<String, String> opts = readOptions(optFile);
+            for (Map.Entry<String, String> e : opts.entrySet()) {
+                if (!e.getKey().startsWith("key_key.")) continue;
+                String id = e.getKey().substring("key_key.".length());
+                if (byId.containsKey(id)) continue;
+                Action a = new Action();
+                a.id = id;
+                a.label = id;
+                a.category = "Mods";
+                try {
+                    a.boundKey = Integer.parseInt(e.getValue().trim());
+                } catch (Throwable ignored) {
+                    a.boundKey = 0;
+                }
+                byId.put(id, a);
+            }
+        } catch (Throwable ignored) {
+        }
+
+        lastJarsScanned = jarsScanned;
+        lastModsWithActions = modsWithActions;
+        lastActionsFound = byId.size();
+        Log.i("KeybindActionScanner", "Scanned " + jarsScanned + " jars, found " + lastActionsFound
+                + " actions from " + modsWithActions + " mods (instanceDir=" + instanceDir + ")");
 
         return new ArrayList<>(byId.values());
     }
@@ -146,7 +199,6 @@ public class KeybindActionScanner {
     }
 
     private static String extractModId(String path) {
-        // assets/<modid>/lang/...
         String p = path;
         int assets = p.indexOf("assets/");
         if (assets >= 0) {
@@ -159,15 +211,21 @@ public class KeybindActionScanner {
 
     public static int bindAction(Action action) {
         if (action == null) return 0;
+        File instanceDir;
         try {
-            MCOptionUtils.load(Tools.DIR_GAME_NEW);
+            ModpackContext ctx = ModpackContext.fromCurrentProfile();
+            instanceDir = (ctx != null && ctx.instanceDir != null) ? ctx.instanceDir : new File(Tools.DIR_GAME_NEW);
+        } catch (Throwable t) {
+            instanceDir = new File(Tools.DIR_GAME_NEW);
+        }
+        try {
+            MCOptionUtils.load(instanceDir.getAbsolutePath());
         } catch (Throwable ignored) {
         }
         if (action.boundKey > 0) return action.boundKey;
 
-        // collect used key codes from options.txt
         Set<Integer> used = new TreeSet<>();
-        Map<String, String> opts = readOptions(new File(Tools.DIR_GAME_NEW, "options.txt"));
+        Map<String, String> opts = readOptions(new File(instanceDir, "options.txt"));
         for (Map.Entry<String, String> e : opts.entrySet()) {
             if (e.getKey().startsWith("key_key.")) {
                 try {
@@ -224,7 +282,7 @@ public class KeybindActionScanner {
         try {
             MCOptionUtils.set("key_key." + action.id, String.valueOf(chosen));
             MCOptionUtils.save();
-            MCOptionUtils.load(Tools.DIR_GAME_NEW);
+            MCOptionUtils.load(instanceDir.getAbsolutePath());
         } catch (Throwable ignored) {
         }
         action.boundKey = chosen;
