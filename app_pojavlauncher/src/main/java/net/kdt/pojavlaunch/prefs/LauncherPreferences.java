@@ -248,11 +248,13 @@ public class LauncherPreferences {
         };
          */
         MGConfigJson.put("enableANGLE", Tools.useANGLE ? 3 : 2);
-        // Redmi K50 Gaming Edition: when the user never set these two options, skip GL
-        // error checks (less CPU overhead on Adreno 730) and use a 512 MB shader cache
-        // (fewer shader compile stalls while moving). Saved user values still win.
+        // Redmi K50 Gaming Edition: skip GL error checks (less CPU overhead on Adreno 730)
+        // and use a 512 MB shader cache (fewer shader compile stalls while moving).
+        // Forced on this phone so an old saved value (0 / 256) in the app settings or in
+        // the existing config.json cannot keep the tuning off. Other phones are unchanged.
         boolean k50Tuning = K50Tuning.isK50Gaming();
-        MGConfigJson.put("enableNoError", Integer.parseInt(DEFAULT_PREF.getString("mg_renderer_setting_errorSetting", k50Tuning ? "1" : "0")));
+        MGConfigJson.put("enableNoError", k50Tuning ? 1
+                : Integer.parseInt(DEFAULT_PREF.getString("mg_renderer_setting_errorSetting", "0")));
 
         // These guys are SwitchPreferences so they get special treatment, they need to be converted to ints
         int computeShaderext = DEFAULT_PREF.getBoolean("mg_renderer_computeShaderext", false) ? 1 : 0;
@@ -267,7 +269,8 @@ public class LauncherPreferences {
         if (multidrawOrder != null && !multidrawOrder.isEmpty()) {
             MGConfigJson.put("multidrawOrder", multidrawOrder);
         }
-        MGConfigJson.put("maxGlslCacheSize", Integer.parseInt(DEFAULT_PREF.getString("mg_renderer_setting_glsl_cache_size", k50Tuning ? "512" : "256")));
+        MGConfigJson.put("maxGlslCacheSize", k50Tuning ? 512
+                : Integer.parseInt(DEFAULT_PREF.getString("mg_renderer_setting_glsl_cache_size", "256")));
         File configFile = new File(Tools.DIR_DATA + "/MobileGlues", "config.json");
         FileUtils.ensureParentDirectory(configFile);
         try {

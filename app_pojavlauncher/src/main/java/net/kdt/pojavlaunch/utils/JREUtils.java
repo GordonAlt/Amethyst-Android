@@ -381,6 +381,10 @@ public class JREUtils {
                     "-XX:+UseShenandoahGC", "-XX:+UseParallelGC", "-XX:+UseSerialGC");
             addK50Arg(userArgs, "-XX:MaxGCPauseMillis=12", "-XX:MaxGCPauseMillis");
             addK50Arg(userArgs, "-XX:G1HeapRegionSize=16m", "-XX:G1HeapRegionSize");
+            // G1NewSizePercent and G1MaxNewSizePercent are experimental HotSpot
+            // options. Without this unlock flag the JVM refuses to start, and the
+            // unlock flag must come before both of them on the command line.
+            addK50Arg(userArgs, "-XX:+UnlockExperimentalVMOptions", "-XX:+UnlockExperimentalVMOptions");
             addK50Arg(userArgs, "-XX:G1NewSizePercent=30", "-XX:G1NewSizePercent");
             addK50Arg(userArgs, "-XX:G1MaxNewSizePercent=40", "-XX:G1MaxNewSizePercent");
             addK50Arg(userArgs, "-XX:ParallelGCThreads=" + K50Tuning.BIG_CORE_COUNT, "-XX:ParallelGCThreads");
