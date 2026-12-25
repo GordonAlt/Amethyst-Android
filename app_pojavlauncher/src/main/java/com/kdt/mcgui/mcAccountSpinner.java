@@ -181,6 +181,18 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
     @Override
     public final void onNothingSelected(AdapterView<?> parent) {}
 
+    @Override
+    public boolean performClick() {
+        View selected = getSelectedView();
+        final View arrow = selected == null ? null : selected.findViewById(R.id.account_item_arrow);
+        if (arrow != null) {
+            arrow.animate().cancel();
+            arrow.animate().rotation(180f).setDuration(180L).start();
+            arrow.postDelayed(() -> arrow.animate().rotation(0f).setDuration(180L).start(), 1600L);
+        }
+        return super.performClick();
+    }
+
 
     @Override
     protected void onDraw(Canvas canvas) {

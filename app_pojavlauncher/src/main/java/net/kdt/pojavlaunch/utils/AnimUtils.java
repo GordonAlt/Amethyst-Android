@@ -93,6 +93,22 @@ public final class AnimUtils {
     }
 
     /**
+     * Fade a view in with a staggered delay. Only alpha is touched, so views
+     * placed with setX/setY (control buttons) keep their place.
+     */
+    public static void fadeIn(View view, int index) {
+        if (view == null) return;
+        view.animate().cancel();
+        view.setAlpha(0f);
+        view.animate()
+                .alpha(1f)
+                .setStartDelay(Math.min(Math.max(index, 0), 12) * 40L)
+                .setDuration(180L)
+                .setInterpolator(decelerate())
+                .start();
+    }
+
+    /**
      * Play a small scale "pop" on a view, useful after a toggle changes state.
      */
     public static void pop(View view) {

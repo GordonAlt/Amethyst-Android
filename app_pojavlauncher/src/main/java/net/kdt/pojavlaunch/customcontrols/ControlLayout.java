@@ -188,7 +188,7 @@ public class ControlLayout extends FrameLayout {
 		if (mModifiable) {
 			int index = 0;
 			for (ControlInterface button : getButtonChildren()) {
-				AnimUtils.fadeSlideIn(button.getControlView(), index++);
+				AnimUtils.fadeIn(button.getControlView(), index++);
 			}
 		}
 	} // loadLayout

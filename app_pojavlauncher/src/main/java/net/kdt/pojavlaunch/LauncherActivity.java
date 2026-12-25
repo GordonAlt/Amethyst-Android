@@ -145,7 +145,7 @@ public class LauncherActivity extends BaseActivity {
             // The main menu has its own Settings entry in the rail; other screens use this as a Home button.
             mSettingsButton.setImageDrawable(ContextCompat.getDrawable(getBaseContext(), isMainMenu
                     ? R.drawable.ic_menu_settings : R.drawable.ic_menu_home));
-            mSettingsButton.setVisibility((isMainMenu || isProfileEditor) ? View.GONE : View.VISIBLE);
+            mSettingsButton.setVisibility(View.GONE);
         }
     };
 
