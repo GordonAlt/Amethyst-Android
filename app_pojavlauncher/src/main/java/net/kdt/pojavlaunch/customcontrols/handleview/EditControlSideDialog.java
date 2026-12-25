@@ -36,6 +36,7 @@ import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.colorselector.ColorSelector;
 import net.kdt.pojavlaunch.customcontrols.ControlData;
+import net.kdt.pojavlaunch.customcontrols.KeybindActionScanner;
 import net.kdt.pojavlaunch.customcontrols.ControlDrawerData;
 import net.kdt.pojavlaunch.customcontrols.ControlJoystickData;
 import net.kdt.pojavlaunch.customcontrols.buttons.ControlDrawer;
@@ -84,6 +85,7 @@ public class EditControlSideDialog extends SideDialogView {
     private CheckBox mDisplayInGameCheckbox, mDisplayInMenuCheckbox;
     private View mIconPickerButton;
     private ImageView mIconPreview;
+    private View mKeybindActionButton;
     private ControlInterface mCurrentlyEditedButton;
     // Decorative textviews
     private TextView mOrientationTextView, mMappingTextView, mNameTextView,
@@ -337,6 +339,8 @@ public class EditControlSideDialog extends SideDialogView {
         mIconPickerButton = mDialogContent.findViewById(R.id.editIcon_button);
         mIconPreview = mDialogContent.findViewById(R.id.editIcon_preview);
         if (mIconPickerButton != null) mIconPickerButton.setOnClickListener(v -> showIconPicker());
+        mKeybindActionButton = mDialogContent.findViewById(R.id.editKeybindAction_button);
+        if (mKeybindActionButton != null) mKeybindActionButton.setOnClickListener(v -> showKeybindActionPicker());
 
         //Decorative stuff
         mMappingTextView = mDialogContent.findViewById(R.id.editMapping_textView);
@@ -651,6 +655,67 @@ public class EditControlSideDialog extends SideDialogView {
             Log.e("EditControlPopup", e.toString());
         }
         return out;
+    }
+
+    private void showKeybindActionPicker() {
+        if (mCurrentlyEditedButton == null) return;
+        final List<KeybindActionScanner.Action> actions = KeybindActionScanner.scanActions();
+        android.widget.LinearLayout container = new android.widget.LinearLayout(mDialogContent.getContext());
+        container.setOrientation(android.widget.LinearLayout.VERTICAL);
+        final EditText search = new EditText(mDialogContent.getContext());
+        search.setHint("Search actions");
+        container.addView(search);
+        final android.widget.ListView listView = new android.widget.ListView(mDialogContent.getContext());
+        container.addView(listView);
+
+        final java.util.List<KeybindActionScanner.Action> filtered = new java.util.ArrayList<>(actions);
+        final android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(mDialogContent.getContext(),
+                android.R.layout.simple_list_item_1);
+        for (KeybindActionScanner.Action a : filtered) {
+            adapter.add((a.category == null ? "" : ("[" + a.category + "] ")) + a.label);
+        }
+        listView.setAdapter(adapter);
+
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(android.text.Editable s) {
+                String q = s.toString().toLowerCase();
+                filtered.clear();
+                adapter.clear();
+                for (KeybindActionScanner.Action a : actions) {
+                    String line = (a.category == null ? "" : ("[" + a.category + "] ")) + a.label;
+                    if (q.isEmpty() || a.label.toLowerCase().contains(q)
+                            || (a.category != null && a.category.toLowerCase().contains(q))) {
+                        filtered.add(a);
+                        adapter.add(line);
+                    }
+                }
+                adapter.notifyDataSetChanged();
+            }
+        });
+
+        AlertDialog dialog = new AlertDialog.Builder(mDialogContent.getContext())
+                .setTitle("Pick keybind action")
+                .setView(container)
+                .setNegativeButton(android.R.string.cancel, null)
+                .create();
+
+        listView.setOnItemClickListener((parent, view, position, id) -> {
+            if (position < 0 || position >= filtered.size()) return;
+            KeybindActionScanner.Action action = filtered.get(position);
+            int key = KeybindActionScanner.bindAction(action);
+            if (mCurrentlyEditedButton != null) {
+                mCurrentlyEditedButton.getProperties().name = action.label;
+                mCurrentlyEditedButton.getProperties().keycodes = new int[]{key};
+                if (mNameEditText != null) mNameEditText.setText(action.label);
+                mCurrentlyEditedButton.setProperties(mCurrentlyEditedButton.getProperties(), false);
+                mCurrentlyEditedButton.getControlView().invalidate();
+            }
+            dialog.dismiss();
+        });
+
+        dialog.show();
     }
 
     public void setCurrentlyEditedButton(ControlInterface button) {

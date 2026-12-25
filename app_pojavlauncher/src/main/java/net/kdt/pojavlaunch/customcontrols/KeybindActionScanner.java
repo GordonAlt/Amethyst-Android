@@ -1,0 +1,248 @@
+package net.kdt.pojavlaunch.customcontrols;
+
+import net.kdt.pojavlaunch.LwjglGlfwKeycode;
+import net.kdt.pojavlaunch.Tools;
+import net.kdt.pojavlaunch.utils.MCOptionUtils;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+
+public class KeybindActionScanner {
+
+    public static class Action {
+        public String id;
+        public String label;
+        public String category;
+        public int boundKey;
+    }
+
+    public static List<Action> scanActions() {
+        Map<String, Action> byId = new LinkedHashMap<>();
+        addBuiltin(byId);
+
+        File modsDir = new File(Tools.DIR_GAME_NEW, "mods");
+        File[] jars = modsDir.isDirectory() ? modsDir.listFiles(f -> f != null && f.isFile()
+                && f.getName().toLowerCase().endsWith(".jar")) : null;
+        if (jars != null) {
+            for (File jar : jars) {
+                try (ZipFile zf = new ZipFile(jar)) {
+                    java.util.Enumeration<? extends ZipEntry> entries = zf.entries();
+                    while (entries.hasMoreElements()) {
+                        ZipEntry e = entries.nextElement();
+                        if (e.isDirectory()) continue;
+                        String path = e.getName().replace('\\', '/');
+                        String lower = path.toLowerCase();
+                        if (!lower.contains("/lang/")) continue;
+                        if (!(lower.endsWith("en_us.lang") || lower.endsWith("en.lang"))) continue;
+
+                        Map<String, String> categoryMap = new HashMap<>();
+                        Map<String, String> labels = new LinkedHashMap<>();
+                        try (BufferedReader br = new BufferedReader(new InputStreamReader(zf.getInputStream(e), StandardCharsets.UTF_8))) {
+                            String line;
+                            while ((line = br.readLine()) != null) {
+                                int eq = line.indexOf('=');
+                                if (eq < 0) continue;
+                                String key = line.substring(0, eq).trim();
+                                String val = line.substring(eq + 1).trim();
+                                if (key.startsWith("key.categories.")) {
+                                    categoryMap.put(key.substring("key.categories.".length()), val);
+                                } else if (key.startsWith("key.")) {
+                                    labels.put(key.substring(4), val);
+                                }
+                            }
+                        } catch (Throwable ignored) {
+                        }
+
+                        String modId = extractModId(path);
+                        String category = modId;
+                        if (categoryMap.containsKey(modId)) category = categoryMap.get(modId);
+                        else if (!categoryMap.isEmpty()) category = categoryMap.values().iterator().next();
+
+                        for (Map.Entry<String, String> ae : labels.entrySet()) {
+                            String id = ae.getKey();
+                            if (byId.containsKey(id)) continue;
+                            Action a = new Action();
+                            a.id = id;
+                            a.label = ae.getValue();
+                            a.category = (category == null || category.isEmpty()) ? "Mods" : category;
+                            byId.put(id, a);
+                        }
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+
+        // bound keys from options.txt
+        try {
+            MCOptionUtils.load(Tools.DIR_GAME_NEW);
+        } catch (Throwable ignored) {
+        }
+        for (Action a : byId.values()) {
+            String v = null;
+            try {
+                v = MCOptionUtils.get("key_key." + a.id);
+            } catch (Throwable ignored) {
+            }
+            int code = 0;
+            if (v != null) {
+                try {
+                    code = Integer.parseInt(v.trim());
+                } catch (Throwable ignored) {
+                }
+            }
+            a.boundKey = code;
+        }
+
+        return new ArrayList<>(byId.values());
+    }
+
+    private static void addBuiltin(Map<String, Action> byId) {
+        String[][] builtins = {
+                {"sneak", "Sneak", "Vanilla"},
+                {"sprint", "Sprint", "Vanilla"},
+                {"jump", "Jump", "Vanilla"},
+                {"inventory", "Inventory", "Vanilla"},
+                {"chat", "Chat", "Vanilla"},
+                {"playerlist", "Player List", "Vanilla"},
+                {"drop", "Drop Item", "Vanilla"},
+                {"attack", "Attack", "Vanilla"},
+                {"use", "Use Item", "Vanilla"},
+                {"pickBlock", "Pick Block", "Vanilla"},
+                {"hotbar1", "Hotbar 1", "Vanilla"},
+                {"hotbar2", "Hotbar 2", "Vanilla"},
+                {"hotbar3", "Hotbar 3", "Vanilla"},
+                {"hotbar4", "Hotbar 4", "Vanilla"},
+                {"hotbar5", "Hotbar 5", "Vanilla"},
+                {"hotbar6", "Hotbar 6", "Vanilla"},
+                {"hotbar7", "Hotbar 7", "Vanilla"},
+                {"hotbar8", "Hotbar 8", "Vanilla"},
+                {"hotbar9", "Hotbar 9", "Vanilla"},
+                {"fullscreen", "Fullscreen", "Vanilla"},
+                {"screenshot", "Screenshot", "Vanilla"},
+                {"smoothCamera", "Smooth Camera", "Vanilla"},
+                {"togglePerspective", "Toggle Perspective", "Vanilla"}
+        };
+        for (String[] b : builtins) {
+            if (byId.containsKey(b[0])) continue;
+            Action a = new Action();
+            a.id = b[0];
+            a.label = b[1];
+            a.category = b[2];
+            byId.put(a.id, a);
+        }
+    }
+
+    private static String extractModId(String path) {
+        // assets/<modid>/lang/...
+        String p = path;
+        int assets = p.indexOf("assets/");
+        if (assets >= 0) {
+            String rest = p.substring(assets + "assets/".length());
+            int slash = rest.indexOf('/');
+            if (slash > 0) return rest.substring(0, slash);
+        }
+        return "mod";
+    }
+
+    public static int bindAction(Action action) {
+        if (action == null) return 0;
+        try {
+            MCOptionUtils.load(Tools.DIR_GAME_NEW);
+        } catch (Throwable ignored) {
+        }
+        if (action.boundKey > 0) return action.boundKey;
+
+        // collect used key codes from options.txt
+        Set<Integer> used = new TreeSet<>();
+        Map<String, String> opts = readOptions(new File(Tools.DIR_GAME_NEW, "options.txt"));
+        for (Map.Entry<String, String> e : opts.entrySet()) {
+            if (e.getKey().startsWith("key_key.")) {
+                try {
+                    used.add(Integer.parseInt(e.getValue().trim()));
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+
+        int[] candidates = new int[] {
+                LwjglGlfwKeycode.GLFW_KEY_F13, LwjglGlfwKeycode.GLFW_KEY_F14, LwjglGlfwKeycode.GLFW_KEY_F15,
+                LwjglGlfwKeycode.GLFW_KEY_F16, LwjglGlfwKeycode.GLFW_KEY_F17, LwjglGlfwKeycode.GLFW_KEY_F18,
+                LwjglGlfwKeycode.GLFW_KEY_F19, LwjglGlfwKeycode.GLFW_KEY_F20, LwjglGlfwKeycode.GLFW_KEY_F21,
+                LwjglGlfwKeycode.GLFW_KEY_F22, LwjglGlfwKeycode.GLFW_KEY_F23, LwjglGlfwKeycode.GLFW_KEY_F24
+        };
+
+        int chosen = -1;
+        for (int c : candidates) {
+            if (!used.contains(c)) {
+                chosen = c;
+                break;
+            }
+        }
+
+        String clashId = null;
+        if (chosen == -1) {
+            chosen = candidates[0];
+            for (Map.Entry<String, String> e : opts.entrySet()) {
+                if (e.getKey().startsWith("key_key.") && e.getValue().trim().equals(String.valueOf(chosen))) {
+                    clashId = e.getKey().substring("key_key.".length());
+                    break;
+                }
+            }
+            if (clashId != null) {
+                int newKey = -1;
+                for (int c : candidates) {
+                    if (c == chosen) continue;
+                    if (!used.contains(c)) {
+                        newKey = c;
+                        break;
+                    }
+                }
+                if (newKey == -1) newKey = candidates[1];
+                try {
+                    MCOptionUtils.set("key_key." + clashId, String.valueOf(newKey));
+                } catch (Throwable ignored) {
+                }
+                opts.put("key_key." + clashId, String.valueOf(newKey));
+            }
+        }
+
+        if (chosen == -1) chosen = candidates[0];
+
+        try {
+            MCOptionUtils.set("key_key." + action.id, String.valueOf(chosen));
+            MCOptionUtils.save();
+            MCOptionUtils.load(Tools.DIR_GAME_NEW);
+        } catch (Throwable ignored) {
+        }
+        action.boundKey = chosen;
+        return chosen;
+    }
+
+    private static Map<String, String> readOptions(File f) {
+        Map<String, String> map = new HashMap<>();
+        if (f == null || !f.isFile()) return map;
+        try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                int colon = line.indexOf(':');
+                if (colon < 0) continue;
+                map.put(line.substring(0, colon).trim(), line.substring(colon + 1).trim());
+            }
+        } catch (Throwable ignored) {
+        }
+        return map;
+    }
+}
