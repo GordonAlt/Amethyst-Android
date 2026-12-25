@@ -1,5 +1,7 @@
 package com.kdt.mcgui;
 
+import static net.kdt.pojavlaunch.fragments.ProfileEditorFragment.DELETED_PROFILE;
+
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Color;
