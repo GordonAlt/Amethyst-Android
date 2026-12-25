@@ -20,9 +20,95 @@ jobs:
       - name: Make a chosen icon fill the whole button
         run: |
           set -euo pipefail
-          echo 'aW1wb3J0IGlvCgpDQiA9ICdhcHBfcG9qYXZsYXVuY2hlci9zcmMvbWFpbi9qYXZhL25ldC9rZHQvcG9qYXZsYXVuY2gvY3VzdG9tY29udHJvbHMvYnV0dG9ucy9Db250cm9sQnV0dG9uLmphdmEnCkNJID0gJ2FwcF9wb2phdmxhdW5jaGVyL3NyYy9tYWluL2phdmEvbmV0L2tkdC9wb2phdmxhdW5jaC9jdXN0b21jb250cm9scy9idXR0b25zL0NvbnRyb2xJbnRlcmZhY2UuamF2YScKCgpkZWYgc3ViKHBhdGgsIHBhaXJzKToKICAgIHMgPSBpby5vcGVuKHBhdGgsIGVuY29kaW5nPSd1dGYtOCcpLnJlYWQoKQogICAgZm9yIG9sZCwgbmV3IGluIHBhaXJzOgogICAgICAgIGFzc2VydCBzLmNvdW50KG9sZCkgPT0gMSwgKHBhdGgsIHMuY291bnQob2xkKSwgb2xkWzo3MF0pCiAgICAgICAgcyA9IHMucmVwbGFjZShvbGQsIG5ldykKICAgIGlvLm9wZW4ocGF0aCwgJ3cnLCBlbmNvZGluZz0ndXRmLTgnKS53cml0ZShzKQoKCk9MRDEgPSAiIiIgICAgICAgIHNldENvbnRlbnREZXNjcmlwdGlvbihwcm9wZXJ0aWVzLm5hbWUpOwogICAgICAgIGlmIChDb250cm9sVGhlbWUuaXNUaGVtZWQoKSkgeyIiIgpORVcxID0gIiIiICAgICAgICBzZXRDb250ZW50RGVzY3JpcHRpb24ocHJvcGVydGllcy5uYW1lKTsKICAgICAgICBpZiAobUljb25EcmF3YWJsZSAhPSBudWxsKSB7CiAgICAgICAgICAgIC8vIFRoZSB3aG9sZSBidXR0b24gaXMgdGhlIGNob3NlbiBpY29uOiBubyBsYWJlbCwgbm8gY2FyZCBiZWhpbmQgaXQuCiAgICAgICAgICAgIHNldFRleHQoIiIpOwogICAgICAgICAgICBzZXRHcmF2aXR5KEdyYXZpdHkuQ0VOVEVSKTsKICAgICAgICAgICAgc2V0UGFkZGluZygwLCAwLCAwLCAwKTsKICAgICAgICAgICAgc2V0TWF4TGluZXMoMSk7CiAgICAgICAgICAgIHNldEVsbGlwc2l6ZShudWxsKTsKICAgICAgICAgICAgc2V0QmFja2dyb3VuZChudWxsKTsKICAgICAgICAgICAgaWYgKG1Qcm9wZXJ0aWVzLmlzVG9nZ2xlKSB7CiAgICAgICAgICAgICAgICBtUmVjdFBhaW50LnNldENvbG9yKDB4RkYyRTdEMzIpOwogICAgICAgICAgICAgICAgbVJlY3RQYWludC5zZXRBbHBoYSgxMjApOwogICAgICAgICAgICB9IGVsc2UgewogICAgICAgICAgICAgICAgbVJlY3RQYWludC5zZXRDb2xvcihDb2xvci5XSElURSk7CiAgICAgICAgICAgICAgICBtUmVjdFBhaW50LnNldEFscGhhKDcwKTsKICAgICAgICAgICAgfQogICAgICAgIH0gZWxzZSBpZiAoQ29udHJvbFRoZW1lLmlzVGhlbWVkKCkpIHsiIiIKCk9MRDIgPSAiIiIgICAgICAgIGZsb2F0IG1heVNpemUgPSBNYXRoLm1pbihnZXRXaWR0aCgpLCBnZXRIZWlnaHQoKSkgKiAoQ29udHJvbFRoZW1lLmlzVGhlbWVkKCkgPyAwLjU4ZiA6IDAuNzJmKTsKICAgICAgICBmbG9hdCBzY2FsZSA9IE1hdGgubWluKG1heVNpemUgLyBpbnRyaW5zaWNXaWR0aCwgbWF4U2l6ZSAvIGludHJpbnNpY0hlaWdodCk7CiAgICAgICAgaW50IGRyYXdXaWR0aCA9IE1hdGgubWF4KDEsIE1hdGgucm91bmQoaW50cmluc2ljV2lkdGggKiBzY2FsZSkpOwogICAgICAgIGludCBkcmF3SGVpZ2h0ID0gTWF0aC5tYXgoMSwgTWF0aC5yb3VuZChpbnRyaW5zaWNIZWlnaHQgKiBzY2FsZSkpOwogICAgICAgIGludCBsZWZ0ID0gKGdldFdpZHRoKCkgLSBkcmF3V2lkdGgpIC8gMjsKICAgICAgICBpbnQgdG9wOwogICAgICAgIGlmIChDb250cm9sVGhlbWUuaXNUaGVtZWQoKSkgewogICAgICAgICAgICB0b3AgPSBNYXRoLm1heChNYXRoLnJvdW5kKGdldEhlaWdodCgpICogMC4wNWYpLCBNYXRoLnJvdW5kKChnZXRIZWlnaHQoKSAqIDAuNzJmIC0gZHJhd0hlaWdodCkgLyAyZikpOwogICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgIHRvcCA9IChnZXRIZWlnaHQoKSAtIGRyYXdIZWlnaHQpIC8gMjsKICAgICAgICB9CiAgICAgICAgbUljb25EcmF3YWJsZS5zZXRCb3VuZHMobGVmdCwgdG9wLCBsZWZ0ICsgZHJhd1dpZHRoLCB0b3AgKyBkcmF3SGVpZ2h0KTsKICAgICAgICBtSWNvbkRyYXdhYmxlLmRyYXcoY2FudmFzKTsiIiIKTkVXMiA9ICIiIiAgICAgICAgLy8gRmlsbCB0aGUgd2hvbGUgYnV0dG9uIHdpdGggdGhlIGljb24sIGNyb3BwaW5nIHRoZSBvdmVyZmxvdyBldmVubHkgKGNlbnRlciBjcm9wKS4KICAgICAgICBmbG9hdCBzY2FsZSA9IE1hdGgubWF4KGdldFdpZHRoKCkgLyAoZmxvYXQpIGludHJpbnNpY1dpZHRoLCBnZXRIZWlnaHQoKSAvIChmbG9hdCkgaW50cmluc2ljSGVpZ2h0KTsKICAgICAgICBpbnQgZHJhd1dpZHRoID0gTWF0aC5tYXgoMSwgTWF0aC5yb3VuZChpbnRyaW5zaWNXaWR0aCAqIHNjYWxlKSk7CiAgICAgICAgaW50IGRyYXdIZWlnaHQgPSBNYXRoLm1heCgxLCBNYXRoLnJvdW5kKGludHJpbnNpY0hlaWdodCAqIHNjYWxlKSk7CiAgICAgICAgaW50IGxlZnQgPSAoZ2V0V2lkdGgoKSAtIGRyYXdXaWR0aCkgLyAyOwogICAgICAgIGludCB0b3AgPSAoZ2V0SGVpZ2h0KCkgLSBkcmF3SGVpZ2h0KSAvIDI7CiAgICAgICAgbUljb25EcmF3YWJsZS5zZXRCb3VuZHMobGVmdCwgdG9wLCBsZWZ0ICsgZHJhd1dpZHRoLCB0b3AgKyBkcmF3SGVpZ2h0KTsKICAgICAgICBtSWNvbkRyYXdhYmxlLmRyYXcoY2FudmFzKTsiIiIKCk9MRDMgPSAiIiIgICAgcHJvdGVjdGVkIHZvaWQgb25EcmF3KENhbnZhcyBjYW52YXMpIHsKICAgICAgICBpZiAoQ29udHJvbFRoZW1lLmlzVGhlbWVkKCkgJiYgKG1Qcm9wZXJ0aWVzLmljb24gPT0gbnVsbCB8fCBtUHJvcGVydGllcy5pY29uLmlzRW1wdHkoKSkpIHsKICAgICAgICAgICAgQ29udHJvbFRoZW1lLmRyYXdJY29uKGNhbnZhcywgZ2V0Q29udGV4dCgpLCBtUHJvcGVydGllcywgZ2V0V2lkdGgoKSwgZ2V0SGVpZ2h0KCkpOwogICAgICAgIH0KICAgICAgICBpZiAobUljb25EcmF3YWJsZSAhPSBudWxsKSB7CiAgICAgICAgICAgIGRyYXdDaG9zZW5JY29uKGNhbnZhcyk7CiAgICAgICAgfQogICAgICAgIHN1cGVyLm9uRHJhdyhjYW52YXMpOyIiIgpORVczID0gIiIiICAgIHByb3RlY3RlZCB2b2lkIG9uRHJhdyhDYW52YXMgY2FudmFzKSB7CiAgICAgICAgaWYgKG1JY29uRHJhd2FibGUgIT0gbnVsbCkgewogICAgICAgICAgICBkcmF3Q2hvc2VuSWNvbihjYW52YXMpOwogICAgICAgIH0gZWxzZSB7CiAgICAgICAgICAgIGlmIChDb250cm9sVGhlbWUuaXNUaGVtZWQoKSkgewogICAgICAgICAgICAgICAgQ29udHJvbFRoZW1lLmRyYXdJY29uKGNhbnZhcywgZ2V0Q29udGV4dCgpLCBtUHJvcGVydGllcywgZ2V0V2lkdGgoKSwgZ2V0SGVpZ2h0KCkpOwogICAgICAgICAgICB9CiAgICAgICAgICAgIHN1cGVyLm9uRHJhdyhjYW52YXMpOwogICAgICAgIH0iIiIKCk9MRDQgPSAiIiIgICAgZGVmYXVsdCB2b2lkIHNldEJhY2tncm91bmQoKSB7CiAgICAgICAgQ29udHJvbExheW91dCBwYXJlbnQgPSBnZXRDb250cm9sTGF5b3V0UGFyZW50KCk7IiIiCk5FVzQgPSAiIiIgICAgZGVmYXVsdCB2b2lkIHNldEJhY2tncm91bmQoKSB7CiAgICAgICAgaWYgKGdldFByb3BlcnRpZXMoKS5pY29uICE9IG51bGwgJiYgIWdldFByb3BlcnRpZXMoKS5pY29uLmlzRW1wdHkoKSkgewogICAgICAgICAgICAvLyBBIGNob3NlbiBpY29uIHJlcGxhY2VzIHRoZSB3aG9sZSBidXR0b24sIHNvIG5vIGNhcmQgaXMgZHJhd24gYmVoaW5kIGl0LgogICAgICAgICAgICBnZXRDb250cm9sVmlldygpLnNldEJhY2tncm91bmQobnVsbCk7CiAgICAgICAgICAgIHJldHVybjsKICAgICAgICB9CiAgICAgICAgQ29udHJvbExheW91dCBwYXJlbnQgPSBnZXRDb250cm9sTGF5b3V0UGFyZW50KCk7IiIiCgpzdWIoQ0IsIFsoT0xEMSwgTkVXMSksIChPTEQyLCBORVcyKSwgKE9MRDMsIE5FVzMpXSkKc3ViKENJLCBbKE9MRDQsIE5FVzQpXSkKcHJpbnQoJ3BhdGNoZWQgb2snKQo=' | base64 -d > /tmp/patch.py
-          python3 /tmp/patch.py
-          grep -n 'The whole button is the chosen icon\|center crop\|A chosen icon replaces the whole button' app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlButton.java app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlInterface.java
+          python3 - <<'PY'
+          import io
+
+          CB = 'app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlButton.java'
+          CI = 'app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/buttons/ControlInterface.java'
+
+
+          def sub(path, pairs):
+              s = io.open(path, encoding='utf-8').read()
+              for old, new in pairs:
+                  assert s.count(old) == 1, (path, s.count(old), old[:70])
+                  s = s.replace(old, new)
+              io.open(path, 'w', encoding='utf-8').write(s)
+
+
+          OLD1 = """        setContentDescription(properties.name);
+                    if (ControlTheme.isThemed()) {"""
+          NEW1 = """        setContentDescription(properties.name);
+                    if (mIconDrawable != null) {
+                        // The whole button is the chosen icon: no label, no card behind it.
+                        setText("");
+                        setGravity(Gravity.CENTER);
+                        setPadding(0, 0, 0, 0);
+                        setMaxLines(1);
+                        setEllipsize(null);
+                        setBackground(null);
+                        if (mProperties.isToggle) {
+                            mRectPaint.setColor(0xFF2E7D32);
+                            mRectPaint.setAlpha(120);
+                        } else {
+                            mRectPaint.setColor(Color.WHITE);
+                            mRectPaint.setAlpha(70);
+                        }
+                    } else if (ControlTheme.isThemed()) {"""
+
+          OLD2 = """        float maxSize = Math.min(getWidth(), getHeight()) * (ControlTheme.isThemed() ? 0.58f : 0.72f);
+                    float scale = Math.min(maxSize / intrinsicWidth, maxSize / intrinsicHeight);
+                    int drawWidth = Math.max(1, Math.round(intrinsicWidth * scale));
+                    int drawHeight = Math.max(1, Math.round(intrinsicHeight * scale));
+                    int left = (getWidth() - drawWidth) / 2;
+                    int top;
+                    if (ControlTheme.isThemed()) {
+                        top = Math.max(Math.round(getHeight() * 0.05f), Math.round((getHeight() * 0.72f - drawHeight) / 2f));
+                    } else {
+                        top = (getHeight() - drawHeight) / 2;
+                    }
+                    mIconDrawable.setBounds(left, top, left + drawWidth, top + drawHeight);
+                    mIconDrawable.draw(canvas);"""
+          NEW2 = """        // Fill the whole button with the icon, cropping the overflow evenly (center crop).
+                    float scale = Math.max(getWidth() / (float) intrinsicWidth, getHeight() / (float) intrinsicHeight);
+                    int drawWidth = Math.max(1, Math.round(intrinsicWidth * scale));
+                    int drawHeight = Math.max(1, Math.round(intrinsicHeight * scale));
+                    int left = (getWidth() - drawWidth) / 2;
+                    int top = (getHeight() - drawHeight) / 2;
+                    mIconDrawable.setBounds(left, top, left + drawWidth, top + drawHeight);
+                    mIconDrawable.draw(canvas);"""
+
+          OLD3 = """    protected void onDraw(Canvas canvas) {
+                    if (ControlTheme.isThemed() && (mProperties.icon == null || mProperties.icon.isEmpty())) {
+                        ControlTheme.drawIcon(canvas, getContext(), mProperties, getWidth(), getHeight());
+                    }
+                    if (mIconDrawable != null) {
+                        drawChosenIcon(canvas);
+                    }
+                    super.onDraw(canvas);"""
+          NEW3 = """    protected void onDraw(Canvas canvas) {
+                    if (mIconDrawable != null) {
+                        drawChosenIcon(canvas);
+                    } else {
+                        if (ControlTheme.isThemed()) {
+                            ControlTheme.drawIcon(canvas, getContext(), mProperties, getWidth(), getHeight());
+                        }
+                        super.onDraw(canvas);
+                    }"""
+
+          OLD4 = """    default void setBackground() {
+                    ControlLayout parent = getControlLayoutParent();"""
+          NEW4 = """    default void setBackground() {
+                    if (getProperties().icon != null && !getProperties().icon.isEmpty()) {
+                        // A chosen icon replaces the whole button, so no card is drawn behind it.
+                        getControlView().setBackground(null);
+                        return;
+                    }
+                    ControlLayout parent = getControlLayoutParent();"""
+
+          sub(CB, [(OLD1, NEW1), (OLD2, NEW2), (OLD3, NEW3)])
+          sub(CI, [(OLD4, NEW4)])
+          print('patched ok')
+          PY
           git rm -q .github/workflows/fix6.yml
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
