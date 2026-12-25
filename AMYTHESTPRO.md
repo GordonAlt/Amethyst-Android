@@ -15,4 +15,5 @@ Side-by-side test build of Amethyst (package org.angelauramc.amethyst.pro, label
 - Build 70: the dependency window is in. When a mod needs other mods, a window lists them first, each with its own Download button, then the main mod's Download unlocks.
 - Build 76: new search bar at the top of the installed mod list, the loader and version filters in Add mods are now bars that match the Modrinth and CurseForge buttons, and the sustained performance switch in the video settings now toggles.
 - Build 79: the button icon picker now has 242 more pixel-art icons, sorted by category and searchable by name, for 393 icons in total.
-- Latest: the 242 new icons now show the full stone button image, not just the drawing on top.
+- Build 81: the 242 new icons now show the full stone button image, not just the drawing on top.
+- Latest: performance pass. Controls reuse their button images instead of making new ones every frame, mod icons are cached and scaled down, the forced memory cleanup on launch is gone, and the touch debug prints are removed. Nothing changes in how the app works.
