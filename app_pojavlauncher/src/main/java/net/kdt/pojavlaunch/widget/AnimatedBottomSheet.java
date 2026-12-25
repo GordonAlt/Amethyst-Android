@@ -14,11 +14,13 @@ import net.kdt.pojavlaunch.utils.AnimUtils;
 
 /**
  * A lightweight bottom sheet dialog with springy enter and smooth exit animations.
- * It does not require the Material library.
+ * It does not require the Material library and is safe across rotation / back press:
+ * the owner must call {@link #dismissNow()} when its view is destroyed.
  */
 public class AnimatedBottomSheet extends Dialog {
     private final View mContent;
     private boolean mDismissing = false;
+    private boolean mDestroyed = false;
 
     public AnimatedBottomSheet(Context context, View content) {
         super(context);
@@ -41,7 +43,12 @@ public class AnimatedBottomSheet extends Dialog {
 
     public static AnimatedBottomSheet show(Context context, View content) {
         AnimatedBottomSheet sheet = new AnimatedBottomSheet(context, content);
-        sheet.show();
+        try {
+            sheet.show();
+        } catch (Throwable ignored) {
+            // The host activity may already be gone (for example during rotation).
+            return null;
+        }
         return sheet;
     }
 
@@ -63,12 +70,24 @@ public class AnimatedBottomSheet extends Dialog {
     }
 
     private void dismissImmediately() {
-        super.dismiss();
+        try {
+            if (isShowing()) super.dismiss();
+        } catch (Throwable ignored) {
+            // Window already detached (activity destroyed).
+        }
+    }
+
+    /** Dismiss right away without an animation. Safe to call from onDestroyView. */
+    public void dismissNow() {
+        mDestroyed = true;
+        if (mContent != null) mContent.animate().cancel();
+        mDismissing = false;
+        dismissImmediately();
     }
 
     @Override
     public void dismiss() {
-        if (mDismissing || mContent == null || !isShowing()) {
+        if (mDestroyed || mDismissing || mContent == null || !isShowing()) {
             dismissImmediately();
             return;
         }

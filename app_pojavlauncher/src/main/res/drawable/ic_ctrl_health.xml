@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M2.00 0.00h3.00v1.00h-3.00zM9.00 0.00h3.00v1.00h-3.00zM1.00 1.00h5.00v1.00h-5.00zM8.00 1.00h5.00v1.00h-5.00zM0.00 2.00h14.00v1.00h-14.00zM0.00 3.00h14.00v1.00h-14.00zM0.00 4.00h14.00v1.00h-14.00zM1.00 5.00h12.00v1.00h-12.00zM2.00 6.00h10.00v1.00h-10.00zM3.00 7.00h8.00v1.00h-8.00zM4.00 8.00h6.00v1.00h-6.00zM5.00 9.00h4.00v1.00h-4.00zM6.00 10.00h2.00v1.00h-2.00z" />
+</vector>

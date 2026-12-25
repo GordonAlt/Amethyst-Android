@@ -54,7 +54,7 @@ public class CustomControlsActivity extends BaseActivity implements EditorExitab
 		mPullDrawerButton.setOnClickListener(v -> mDrawerLayout.openDrawer(mDrawerNavigationView));
 		mDrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
 
-		mDrawerAdapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, buildMenuItems());
+		mDrawerAdapter = new ArrayAdapter<>(this, R.layout.item_drawer, R.id.drawer_item_text, buildMenuItems());
 		mDrawerNavigationView.setAdapter(mDrawerAdapter);
 		mDrawerNavigationView.setOnItemClickListener((parent, view, position, id) -> {
 			switch(position) {
@@ -93,6 +93,13 @@ public class CustomControlsActivity extends BaseActivity implements EditorExitab
 				case 10: applyLayoutToProfile(); break;
 				case 11: resetToDefaultLayout(); break;
 				case 12: showSpacingDialog(); break;
+				case 13:
+					ControlTheme.setOffhandShown(!ControlTheme.isOffhandShown());
+					refreshDrawerMenu();
+					mControlLayout.invalidate();
+					Toast.makeText(this, ControlTheme.isOffhandShown()
+							? R.string.customctrl_offhand_enabled : R.string.customctrl_offhand_disabled, Toast.LENGTH_SHORT).show();
+					break;
 			}
 			mDrawerLayout.closeDrawers();
 		});
@@ -113,6 +120,7 @@ public class CustomControlsActivity extends BaseActivity implements EditorExitab
 		items.add(getString(R.string.customctrl_apply_profile));
 		items.add(getString(R.string.customctrl_reset_default));
 		items.add(getString(R.string.customctrl_spacing));
+		items.add(getString(ControlTheme.isOffhandShown() ? R.string.customctrl_offhand_on : R.string.customctrl_offhand_off));
 		return items;
 	}
 

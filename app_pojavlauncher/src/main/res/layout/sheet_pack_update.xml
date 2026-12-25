@@ -25,7 +25,7 @@
         android:textColor="@color/secondary_text"
         android:textSize="@dimen/_10ssp" />
 
-    <com.kdt.pojavlaunch.widget.PixelProgressView
+    <net.kdt.pojavlaunch.widget.PixelProgressView
         android:id="@+id/sheet_pack_progress"
         android:layout_width="match_parent"
         android:layout_height="@dimen/_8sdp"

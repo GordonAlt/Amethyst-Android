@@ -112,6 +112,13 @@ public class ControlJoystick extends JoystickView implements ControlInterface {
 
     @Override
     public void setBackground() {
+        if (net.kdt.pojavlaunch.customcontrols.ControlTheme.isThemed()) {
+            float density = getResources().getDisplayMetrics().density;
+            setBorderWidth((int) Math.max(2f * density, Tools.dpToPx(2)));
+            setBorderColor(0xFF141414);
+            setBackgroundColor(0xCC4A4A4A);
+            return;
+        }
         setBorderWidth((int) Tools.dpToPx(getProperties().strokeWidth * (getControlLayoutParent().getLayoutScale()/100f)));
         setBorderColor(getProperties().strokeColor);
         setBackgroundColor(getProperties().bgColor);

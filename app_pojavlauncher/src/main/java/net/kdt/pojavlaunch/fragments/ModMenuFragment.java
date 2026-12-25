@@ -58,6 +58,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
 
     private ModUpdateChecker.PackUpdateResult mPackUpdate;
     private boolean mPackBusy = false;
+    private final List<AnimatedBottomSheet> mSheets = new ArrayList<>();
 
     public ModMenuFragment() {
         super(R.layout.fragment_mod_menu);
@@ -113,6 +114,23 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
 
         AnimUtils.fadeSlideIn(mPackCard, 0);
         loadMods();
+    }
+
+    @Override
+    public void onDestroyView() {
+        for (AnimatedBottomSheet sheet : new ArrayList<>(mSheets)) {
+            if (sheet != null) sheet.dismissNow();
+        }
+        mSheets.clear();
+        super.onDestroyView();
+    }
+
+    private AnimatedBottomSheet trackSheet(AnimatedBottomSheet sheet) {
+        if (sheet != null) {
+            mSheets.add(sheet);
+            sheet.setOnDismissListener(d -> mSheets.remove(sheet));
+        }
+        return sheet;
     }
 
     private void runOnUi(Runnable runnable) {
@@ -260,6 +278,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
     }
 
     private AnimatedBottomSheet showModDetailsSheet(final ModEntry mod) {
+        if (!isAdded() || getContext() == null) return null;
         View content = LayoutInflater.from(requireContext()).inflate(R.layout.sheet_mod_details, null);
         ImageView icon = content.findViewById(R.id.sheet_mod_icon);
         TextView title = content.findViewById(R.id.sheet_mod_title);
@@ -304,7 +323,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
         closeButton.setOnClickListener(v -> {
             if (sheetRef[0] != null) sheetRef[0].dismiss();
         });
-        sheetRef[0] = AnimatedBottomSheet.show(requireContext(), content);
+        sheetRef[0] = trackSheet(AnimatedBottomSheet.show(requireContext(), content));
         return sheetRef[0];
     }
 
@@ -366,7 +385,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
                 });
             });
         });
-        sheetRef[0] = AnimatedBottomSheet.show(requireContext(), content);
+        sheetRef[0] = trackSheet(AnimatedBottomSheet.show(requireContext(), content));
     }
 
     private void showDeleteSheet(final ModEntry mod) {
@@ -403,7 +422,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
                 });
             });
         });
-        sheetRef[0] = AnimatedBottomSheet.show(requireContext(), content);
+        sheetRef[0] = trackSheet(AnimatedBottomSheet.show(requireContext(), content));
     }
 
     private AnimatedBottomSheet showInfoSheet(String titleText, String bodyText) {
@@ -420,7 +439,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
         closeButton.setOnClickListener(v -> {
             if (sheetRef[0] != null) sheetRef[0].dismiss();
         });
-        sheetRef[0] = AnimatedBottomSheet.show(requireContext(), content);
+        sheetRef[0] = trackSheet(AnimatedBottomSheet.show(requireContext(), content));
         return sheetRef[0];
     }
 
@@ -515,7 +534,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
             if (sheetRef[0] != null) sheetRef[0].dismiss();
             applyPackUpdate(update);
         });
-        sheetRef[0] = AnimatedBottomSheet.show(requireContext(), content);
+        sheetRef[0] = trackSheet(AnimatedBottomSheet.show(requireContext(), content));
     }
 
     private void applyPackUpdate(final ModUpdateChecker.PackUpdateResult update) {

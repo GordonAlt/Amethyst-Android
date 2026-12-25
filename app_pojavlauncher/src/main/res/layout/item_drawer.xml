@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/drawer_item_text"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/launcher_nav_background"
+    android:drawablePadding="@dimen/_10sdp"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/_44sdp"
+    android:paddingHorizontal="@dimen/_14sdp"
+    android:paddingVertical="@dimen/_8sdp"
+    android:textColor="@color/primary_text"
+    android:textSize="@dimen/_11ssp" />

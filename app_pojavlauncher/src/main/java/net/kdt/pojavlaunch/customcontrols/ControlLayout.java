@@ -7,6 +7,8 @@ import static org.lwjgl.glfw.CallbackBridge.isGrabbing;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.os.Build;
 import android.util.AttributeSet;
 import android.util.Log;
@@ -60,12 +62,52 @@ public class ControlLayout extends FrameLayout {
 	public ActionRow mActionRow = null;
 	public String mLayoutFileName;
 
+	private final Paint mHotbarPaint = new Paint();
+
 	public ControlLayout(Context ctx) {
 		super(ctx);
+		setWillNotDraw(false);
+		mHotbarPaint.setAntiAlias(false);
 	}
 
 	public ControlLayout(Context ctx, AttributeSet attrs) {
 		super(ctx, attrs);
+		setWillNotDraw(false);
+		mHotbarPaint.setAntiAlias(false);
+	}
+
+	/**
+	 * Draw the Minecraft style hotbar row (9 slots) and the optional off-hand slot.
+	 * This is only drawn while ingame with the themed controls visible.
+	 */
+	@Override
+	protected void onDraw(Canvas canvas) {
+		super.onDraw(canvas);
+		if (!ControlTheme.isThemed() || mModifiable || mLayout == null || !mControlVisible) return;
+		int width = getWidth();
+		int height = getHeight();
+		if (width <= 0 || height <= 0) return;
+		float density = getResources().getDisplayMetrics().density;
+		float slot = Math.min(46f * density, height * 0.105f);
+		if (slot < 18f * density) slot = 18f * density;
+		float gap = Math.max(1f, 2f * density);
+		boolean offhand = ControlTheme.isOffhandShown();
+		float rowWidth = slot * 9f + gap * 8f;
+		float groupWidth = rowWidth + (offhand ? slot + gap * 3f : 0f);
+		float startX = (width - groupWidth) / 2f;
+		float top = height - slot - 8f * density;
+		if (top < 0) top = 0;
+		if (offhand) {
+			ControlTheme.drawSlot(canvas, mHotbarPaint, startX, top, slot, false);
+			float iconSize = slot * 0.62f;
+			ControlTheme.drawGlyph(canvas, getContext(), R.drawable.ic_ctrl_offhand,
+					startX + (slot - iconSize) / 2f, top + (slot - iconSize) / 2f, iconSize, 0xCCFFFFFF, false);
+			startX += slot + gap * 3f;
+		}
+		for (int i = 0; i < 9; i++) {
+			float left = startX + i * (slot + gap);
+			ControlTheme.drawSlot(canvas, mHotbarPaint, left, top, slot, i == 0);
+		}
 	}
 
 

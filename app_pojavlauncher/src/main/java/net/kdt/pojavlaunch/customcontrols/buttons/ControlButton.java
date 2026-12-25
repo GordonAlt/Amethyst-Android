@@ -85,23 +85,43 @@ public class ControlButton extends TextView implements ControlInterface {
 
         setText(properties.name);
         setContentDescription(properties.name);
-        if (ControlTheme.isThemed() && ControlTheme.getIconType(mProperties) != ControlTheme.ICON_NONE) {
+        if (ControlTheme.isThemed()) {
             setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
-            setPadding(4, 4, 4, (int) Tools.dpToPx(5));
+            setPadding(2, 2, 2, (int) Tools.dpToPx(4));
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, Tools.dpToPx(9));
+            setMaxLines(1);
+            setEllipsize(android.text.TextUtils.TruncateAt.END);
+            if (mProperties.isToggle) {
+                mRectPaint.setColor(0xFF2E7D32);
+                mRectPaint.setAlpha(120);
+            } else {
+                mRectPaint.setColor(Color.WHITE);
+                mRectPaint.setAlpha(70);
+            }
         } else {
             setGravity(Gravity.CENTER);
             setPadding(4, 4, 4, 4);
+            setMaxLines(Integer.MAX_VALUE);
+            setEllipsize(null);
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         }
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
         if (ControlTheme.isThemed()) {
-            ControlTheme.drawIcon(canvas, mProperties, getWidth(), getHeight());
+            ControlTheme.drawIcon(canvas, getContext(), mProperties, getWidth(), getHeight());
         }
         super.onDraw(canvas);
-        if (mIsToggled || (!mProperties.isToggle && isActivated()))
-            canvas.drawRoundRect(0, 0, getWidth(), getHeight(), mComputedRadius, mComputedRadius, mRectPaint);
+        if (mIsToggled || (!mProperties.isToggle && isActivated())) {
+            if (ControlTheme.isThemed()) {
+                float border = Math.max(2f, Math.min(4f * getResources().getDisplayMetrics().density,
+                        Math.min(getWidth(), getHeight()) * 0.06f));
+                canvas.drawRect(border, border, getWidth() - border, getHeight() - border, mRectPaint);
+            } else {
+                canvas.drawRoundRect(0, 0, getWidth(), getHeight(), mComputedRadius, mComputedRadius, mRectPaint);
+            }
+        }
     }
 
 
