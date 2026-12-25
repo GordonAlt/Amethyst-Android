@@ -22,14 +22,19 @@
 
         <com.kdt.mcgui.mcAccountSpinner
             android:id="@+id/account_spinner"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="match_parent"
-            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
             android:dropDownWidth="@dimen/_240sdp"
             android:dropDownVerticalOffset="@dimen/_42sdp"
             android:popupBackground="@drawable/launcher_dropdown_panel"
             android:popupElevation="@dimen/_8sdp"
             android:spinnerMode="dropdown" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
 
         <ImageView
             android:layout_width="@dimen/_30sdp"
@@ -62,7 +67,7 @@
         app:layout_constraintBottom_toTopOf="@+id/progress_layout"
         app:layout_constraintTop_toBottomOf="@+id/launcher_top_bar" />
 
-    <!-- Home / back button for secondary screens (hidden on the main menu) -->
+    <!-- Home / settings button for secondary screens -->
     <ImageButton
         android:id="@+id/setting_button"
         android:layout_width="@dimen/_42sdp"
