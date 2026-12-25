@@ -171,7 +171,6 @@
                 <TextView
                     android:id="@+id/hero_entry_release"
                     style="@style/LauncherHeroEntry"
-                    android:activated="true"
                     android:text="@string/launcher_entry_release" />
 
                 <TextView
