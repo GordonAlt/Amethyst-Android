@@ -1,0 +1,61 @@
+name: Fix update 5 compile
+
+on:
+  push:
+    paths:
+      - '.github/workflows/fix-u5.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v3_openjdk
+          fetch-depth: 1
+      - name: Patch the two compile errors
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import io
+
+          menu = 'app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java'
+          s = io.open(menu, encoding='utf-8').read()
+          dup = '''    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        mVersionSpinner = null;
+    }
+
+'''
+          assert dup in s, 'duplicate onDestroyView block not found'
+          s = s.replace(dup, '', 1)
+          old = '        mBackgroundVideo = null;\n        super.onDestroyView();'
+          new = '        mBackgroundVideo = null;\n        mVersionSpinner = null;\n        super.onDestroyView();'
+          assert old in s, 'video onDestroyView not found'
+          s = s.replace(old, new, 1)
+          assert s.count('public void onDestroyView()') == 1, 'still two onDestroyView'
+          io.open(menu, 'w', encoding='utf-8').write(s)
+
+          side = 'app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/handleview/EditControlSideDialog.java'
+          t = io.open(side, encoding='utf-8').read()
+          if 'import androidx.appcompat.app.AlertDialog;' not in t:
+              marker = 'import com.kdt.SideDialogView;'
+              assert marker in t, 'side dialog import marker not found'
+              t = t.replace(marker, 'import androidx.appcompat.app.AlertDialog;\n\n' + marker, 1)
+              io.open(side, 'w', encoding='utf-8').write(t)
+          assert 'import androidx.appcompat.app.AlertDialog;' in t
+          print('patched both files')
+          PY
+          grep -c 'public void onDestroyView()' app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java
+          grep -n 'appcompat.app.AlertDialog' app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/customcontrols/handleview/EditControlSideDialog.java
+          git rm -q .github/workflows/fix-u5.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Fix the duplicate onDestroyView and the missing AlertDialog import"
+          git push origin HEAD:v3_openjdk
