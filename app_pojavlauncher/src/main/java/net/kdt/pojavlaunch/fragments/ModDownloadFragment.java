@@ -1096,10 +1096,10 @@ public class ModDownloadFragment extends Fragment {
                     JSONObject depObj = mrDeps.optJSONObject(d);
                     if (depObj == null) continue;
                     if (!"required".equals(depObj.optString("dependency_type"))) continue;
-                    String projectId = depObj.optString("project_id");
-                    if (projectId == null || projectId.trim().isEmpty()) continue;
+                    String depProjectId = depObj.optString("project_id");
+                    if (depProjectId == null || depProjectId.trim().isEmpty()) continue;
                     Dependency dep = new Dependency();
-                    dep.projectId = projectId;
+                    dep.projectId = depProjectId;
                     String versionId = depObj.optString("version_id");
                     if (versionId == null || versionId.trim().isEmpty() || "null".equalsIgnoreCase(versionId.trim())) {
                         dep.versionId = null;
