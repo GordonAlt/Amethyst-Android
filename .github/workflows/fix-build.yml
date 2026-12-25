@@ -9,6 +9,7 @@ on:
 permissions:
   contents: write
 
+# Applies the missing static import to mcVersionSpinner.java
 jobs:
   fix:
     runs-on: ubuntu-22.04
