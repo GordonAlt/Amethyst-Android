@@ -1,0 +1,33 @@
+name: Apply launcher update
+
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-launcher-update.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v3_openjdk
+          fetch-depth: 1
+      - name: Apply update files
+        run: |
+          set -euo pipefail
+          curl -fL -X POST -o /tmp/update.zip https://temp.sh/zuGJb/Amethyst-Android-pro-update3.zip
+          echo "43a70fa489ceaf8b68e7e873c21e3dc2c9602b8ff282bc88602a71bd6486d265  /tmp/update.zip" | sha256sum -c -
+          mkdir -p /tmp/unz
+          unzip -q -o /tmp/update.zip -d /tmp/unz
+          cp -a /tmp/unz/Amethyst-Android/. .
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A app_pojavlauncher
+          git status --short
+          git commit -m "Fix rotation crash, slim launcher rail, clean portrait/landscape layouts"
+          git push origin HEAD:v3_openjdk
