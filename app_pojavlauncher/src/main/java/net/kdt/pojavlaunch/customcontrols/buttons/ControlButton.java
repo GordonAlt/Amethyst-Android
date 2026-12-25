@@ -151,8 +151,8 @@ public class ControlButton extends TextView implements ControlInterface {
         int intrinsicHeight = mIconDrawable.getIntrinsicHeight();
         if (intrinsicWidth <= 0) intrinsicWidth = 1;
         if (intrinsicHeight <= 0) intrinsicHeight = 1;
-        // Fill the whole button with the icon, cropping the overflow evenly (center crop).
-        float scale = Math.max(getWidth() / (float) intrinsicWidth, getHeight() / (float) intrinsicHeight);
+        // Keep the icon's own shape: fit it inside the button and center it.
+        float scale = Math.min(getWidth() / (float) intrinsicWidth, getHeight() / (float) intrinsicHeight);
         int drawWidth = Math.max(1, Math.round(intrinsicWidth * scale));
         int drawHeight = Math.max(1, Math.round(intrinsicHeight * scale));
         int left = (getWidth() - drawWidth) / 2;

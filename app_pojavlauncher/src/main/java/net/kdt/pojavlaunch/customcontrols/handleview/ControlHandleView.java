@@ -29,6 +29,7 @@ public class ControlHandleView extends View {
     private final Drawable mDrawable = ResourcesCompat.getDrawable(getResources(), R.drawable.ic_view_handle, getContext().getTheme());
     private ControlInterface mView;
     private float mXOffset, mYOffset;
+    private float mStartRatio = 0f;
     private final ViewTreeObserver.OnPreDrawListener mPositionListener = new ViewTreeObserver.OnPreDrawListener() {
         @Override
         public boolean onPreDraw() {
@@ -70,6 +71,7 @@ public class ControlHandleView extends View {
             case MotionEvent.ACTION_DOWN:
                 mXOffset = event.getX();
                 mYOffset = event.getY();
+                mStartRatio = mView.getControlView().getWidth() / (float) Math.max(1, mView.getControlView().getHeight());
                 break;
             case MotionEvent.ACTION_MOVE:
                 setX(getX() + event.getX() - mXOffset);
@@ -79,8 +81,17 @@ public class ControlHandleView extends View {
                 System.out.println(getY() - mView.getControlView().getY());
 
 
-                mView.getProperties().setWidth(getX() - mView.getControlView().getX());
-                mView.getProperties().setHeight(getY() - mView.getControlView().getY());
+                float w = getX() - mView.getControlView().getX();
+                float h = getY() - mView.getControlView().getY();
+                String icon = mView.getProperties().icon;
+                if (icon != null && !icon.isEmpty() && mStartRatio > 0f) {
+                    // Icon buttons keep their shape, so the icon never gets stretched.
+                    if (w / Math.max(1f, h) > mStartRatio) h = w / mStartRatio; else w = h * mStartRatio;
+                    setX(mView.getControlView().getX() + w);
+                    setY(mView.getControlView().getY() + h);
+                }
+                mView.getProperties().setWidth(w);
+                mView.getProperties().setHeight(h);
                 mView.regenerateDynamicCoordinates();
                 break;
         }
