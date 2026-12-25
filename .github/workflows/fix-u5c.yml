@@ -1,0 +1,49 @@
+name: Fix the popup transition
+
+on:
+  push:
+    paths:
+      - '.github/workflows/fix-u5c.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v3_openjdk
+          fetch-depth: 1
+      - name: Drop the android.transition.Scale lines
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import io
+          p = 'app_pojavlauncher/src/main/java/com/kdt/mcgui/mcVersionSpinner.java'
+          lines = io.open(p, encoding='utf-8').read().split('\n')
+          kept = []
+          for l in lines:
+              s = l.strip()
+              if s.startswith('android.transition.Scale scale'):
+                  continue
+              if s == 'scale.setDuration(180);':
+                  continue
+              if s == 'enter.addTransition(scale);':
+                  continue
+              kept.append(l)
+          out = '\n'.join(kept)
+          assert 'transition.Scale' not in out
+          assert 'enter.addTransition(fade);' in out
+          io.open(p, 'w', encoding='utf-8').write(out)
+          print('popup transition fixed')
+          PY
+          grep -n 'TransitionSet\|addTransition\|setDuration(180)' app_pojavlauncher/src/main/java/com/kdt/mcgui/mcVersionSpinner.java | head
+          git rm -q .github/workflows/fix-u5c.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Use a fade transition only for the version dropdown"
+          git push origin HEAD:v3_openjdk
