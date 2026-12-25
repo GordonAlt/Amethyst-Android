@@ -79,7 +79,8 @@ public class MainMenuFragment extends Fragment {
         if (heroContainer != null) {
             mBackgroundVideo = new TextureView(requireContext());
             mBackgroundVideo.setAlpha(0f);
-            heroContainer.addView(mBackgroundVideo, 0,
+            // Above the static hero picture, below the scrim and the title.
+            heroContainer.addView(mBackgroundVideo, Math.min(1, heroContainer.getChildCount()),
                     new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             mBackgroundVideo.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
                 @Override
