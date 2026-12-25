@@ -250,6 +250,103 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
         return null;
     }
 
+    private static String modBaseName(String fileName) {
+        if (fileName == null) return "";
+        String name = fileName;
+        int dot = name.toLowerCase().lastIndexOf(".jar");
+        if (dot >= 0) name = name.substring(0, dot);
+        // strip known loader/modpack suffixes
+        name = name.replaceAll("(?i)(-gtnh|-forge|-fabric|-neoforge|-quilt)$", "");
+        // strip trailing version tokens repeatedly
+        boolean changed = true;
+        while (changed && !name.isEmpty()) {
+            changed = false;
+            String next = name.replaceAll("([_ \\-]?v?\\d[\\w.+\\-]*)$", "");
+            if (!next.equals(name) && !next.trim().isEmpty()) {
+                name = next;
+                changed = true;
+            }
+        }
+        // strip suffixes again after version removal
+        name = name.replaceAll("(?i)(-gtnh|-forge|-fabric|-neoforge|-quilt)$", "");
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < name.length(); i++) {
+            char c = Character.toLowerCase(name.charAt(i));
+            if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')) sb.append(c);
+        }
+        return sb.toString();
+    }
+
+    private java.util.Set<String> getGtnhManifestModJars() {
+        java.util.Set<String> result = new java.util.HashSet<>();
+        try {
+            if (mContext != null && mContext.metadata != null && mContext.metadata.packFiles != null) {
+                for (String p : mContext.metadata.packFiles) {
+                    if (p == null) continue;
+                    String pl = p.replace('\\', '/');
+                    if (!pl.startsWith("mods/")) continue;
+                    if (!pl.toLowerCase().endsWith(".jar")) continue;
+                    result.add(pl.substring(pl.lastIndexOf('/') + 1));
+                }
+            }
+            if (result.isEmpty()) {
+                String ver = getInstalledGtnhVersion();
+                if (ver != null) {
+                    File cached = new File(net.kdt.pojavlaunch.Tools.DIR_CACHE, "gtnh_mobile_" + ver + ".mrpack");
+                    if (cached.isFile()) {
+                        try (java.util.zip.ZipFile zf = new java.util.zip.ZipFile(cached)) {
+                            if (zf.getEntry("modrinth.index.json") != null) {
+                                net.kdt.pojavlaunch.modloaders.modpacks.models.ModrinthIndex idx =
+                                    net.kdt.pojavlaunch.Tools.GLOBAL_GSON.fromJson(
+                                        net.kdt.pojavlaunch.Tools.read(net.kdt.pojavlaunch.utils.ZipUtils.getEntryStream(zf, "modrinth.index.json")),
+                                        net.kdt.pojavlaunch.modloaders.modpacks.models.ModrinthIndex.class);
+                                if (idx != null && idx.files != null) {
+                                    for (net.kdt.pojavlaunch.modloaders.modpacks.models.ModrinthIndex.ModrinthIndexFile f : idx.files) {
+                                        if (f == null || f.path == null) continue;
+                                        String pl = f.path.replace('\\', '/');
+                                        if (!pl.startsWith("mods/") || !pl.toLowerCase().endsWith(".jar")) continue;
+                                        result.add(pl.substring(pl.lastIndexOf('/') + 1));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {}
+        return result;
+    }
+
+    private void cleanDuplicateGtnhMods() {
+        if (!isGtnhProfile()) return;
+        net.kdt.pojavlaunch.PojavApplication.sExecutorService.execute(() -> {
+            try {
+                if (mContext == null || mContext.instanceDir == null) return;
+                File modsDir = new File(mContext.instanceDir, "mods");
+                File[] files = modsDir.listFiles();
+                if (files == null) return;
+                java.util.Set<String> manifestJars = getGtnhManifestModJars();
+                if (manifestJars.isEmpty()) return;
+                java.util.Set<String> manifestBases = new java.util.HashSet<>();
+                for (String j : manifestJars) manifestBases.add(modBaseName(j));
+                for (File f : files) {
+                    if (f == null || !f.isFile()) continue;
+                    String name = f.getName();
+                    if (!name.toLowerCase().endsWith(".jar")) continue;
+                    if (manifestJars.contains(name)) continue;
+                    String base = modBaseName(name);
+                    if (base.isEmpty() || !manifestBases.contains(base)) continue;
+                    try {
+                        boolean ok = f.delete();
+                        System.out.println("Removed stale duplicate mod: " + name + " (deleted=" + ok + ")");
+                        File disabled = new File(f.getParentFile(), name + ".disabled");
+                        if (disabled.isFile()) disabled.delete();
+                    } catch (Throwable ignored) {}
+                }
+            } catch (Throwable ignored) {}
+        });
+    }
+
     private void setupGtnh() {
         if (!isGtnhProfile()) {
             if (mGtnhButton != null) mGtnhButton.setVisibility(View.GONE);
@@ -268,6 +365,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
             if (installedVer != null) mGtnhStatus.setText(getString(R.string.gtnh_status_installed, installedVer));
             else mGtnhStatus.setText(R.string.gtnh_status_checking);
         }
+        cleanDuplicateGtnhMods();
     }
 
     private void setGtnhState(String text, int progress, boolean showProgress) {
@@ -428,6 +526,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
                         mProfileNameView.setText(profileText);
                     }
                 });
+                cleanDuplicateGtnhMods();
                 setGtnhState(getStringSafe(R.string.gtnh_status_done), 100, false);
             } catch (Throwable t) {
                 String msg = t.getMessage() == null ? "Unknown error" : t.getMessage();

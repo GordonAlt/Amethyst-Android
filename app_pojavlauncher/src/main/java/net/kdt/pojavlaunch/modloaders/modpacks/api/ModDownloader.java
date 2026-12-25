@@ -40,7 +40,7 @@ public class ModDownloader {
     public void submitDownload(int fileSize, String relativePath, @Nullable String downloadHash, String... url) {
         if(mUseFileCount) mTotalSize += 1;
         else mTotalSize += fileSize;
-        mDownloadPool.execute(new DownloadTask(url, new File(mDestinationDirectory, relativePath), downloadHash));
+        mDownloadPool.execute(new DownloadTask(url, new File(mDestinationDirectory, relativePath), downloadHash, fileSize));
     }
 
     public void submitDownload(FileInfoProvider infoProvider) {
@@ -96,7 +96,7 @@ public class ModDownloader {
                 FileInfo fileInfo = mFileInfoProvider.getFileInfo();
                 if(fileInfo == null) return;
                 new DownloadTask(new String[]{fileInfo.url},
-                        new File(mDestinationDirectory, fileInfo.relativePath), fileInfo.sha1).run();
+                        new File(mDestinationDirectory, fileInfo.relativePath), fileInfo.sha1, 0).run();
             }catch (IOException e) {
                 downloadFailed(e);
             }
@@ -107,19 +107,38 @@ public class ModDownloader {
         private final String[] mDownloadUrls;
         private final File mDestination;
         private final String mSha1;
+        private final int mFileSize;
         private int last = 0;
 
         public DownloadTask(String[] downloadurls,
                             File downloadDestination, String downloadHash) {
+            this(downloadurls, downloadDestination, downloadHash, 0);
+        }
+
+        public DownloadTask(String[] downloadurls,
+                            File downloadDestination, String downloadHash, int fileSize) {
             this.mDownloadUrls = downloadurls;
             this.mDestination = downloadDestination;
             this.mSha1 = downloadHash;
+            this.mFileSize = fileSize;
         }
 
         @Override
         public void run() {
             for(String sourceUrl : mDownloadUrls) {
                 try {
+                    // Skip downloading when the file is already present and valid.
+                    boolean alreadyOk = false;
+                    if (mSha1 == null) {
+                        if (mDestination.exists()) alreadyOk = true;
+                    } else {
+                        if (mDestination.exists() && Tools.compareSHA1(mDestination, mSha1)) alreadyOk = true;
+                    }
+                    if (alreadyOk) {
+                        if (mUseFileCount) mDownloadSize.addAndGet(1);
+                        else mDownloadSize.addAndGet(mFileSize > 0 ? mFileSize : (int) mDestination.length());
+                        continue;
+                    }
                     DownloadUtils.ensureSha1(mDestination, mSha1, (Callable<Void>) () -> {
                         IOException exception = tryDownload(sourceUrl);
                         if(exception != null) {
