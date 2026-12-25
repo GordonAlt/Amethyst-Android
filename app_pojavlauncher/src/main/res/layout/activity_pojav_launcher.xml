@@ -23,9 +23,8 @@
         <com.kdt.mcgui.mcAccountSpinner
             android:id="@+id/account_spinner"
             android:layout_width="0dp"
-            android:layout_height="@dimen/_42sdp"
+            android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/launcher_account_card"
             android:dropDownWidth="@dimen/_240sdp"
             android:dropDownVerticalOffset="@dimen/_42sdp"
             android:popupBackground="@drawable/launcher_dropdown_panel"
