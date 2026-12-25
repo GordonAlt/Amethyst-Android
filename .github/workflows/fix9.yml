@@ -1,0 +1,38 @@
+name: Launcher UI polish zip
+
+on:
+  push:
+    paths:
+      - '.github/workflows/fix9.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v3_openjdk
+          fetch-depth: 1
+      - run: |
+          set -euo pipefail
+          curl -sSL -o /tmp/ui.zip "https://tmpfiles.org/dl/1798188832.88ef4ffc68bb6ede/whAfPHsfMnDL/amethyst-android-ui-polish-round.zip"
+          echo "3bc369c167e62baa2fe6ae4a48e79ade1c7bb73aa3c5cbe2c854f97a3fb664ff  /tmp/ui.zip" | sha256sum -c -
+          rm -rf /tmp/ui && unzip -q -o /tmp/ui.zip -d /tmp/ui
+          S=/tmp/ui/Amethyst-Android/app_pojavlauncher/src/main
+          D=app_pojavlauncher/src/main
+          cp $S/java/net/kdt/pojavlaunch/LauncherActivity.java $D/java/net/kdt/pojavlaunch/
+          cp $S/java/net/kdt/pojavlaunch/fragments/MainMenuFragment.java $D/java/net/kdt/pojavlaunch/fragments/
+          cp $S/java/net/kdt/pojavlaunch/fragments/ProfileEditorFragment.java $D/java/net/kdt/pojavlaunch/fragments/
+          cp $S/res/layout/fragment_profile_editor.xml $D/res/layout/
+          cp $S/res/layout/item_profile_dropdown.xml $D/res/layout/
+          cp $S/res/layout-land/fragment_launcher.xml $D/res/layout-land/
+          git rm -q .github/workflows/fix9.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Launcher UI: video fills the hero, clean landscape layout, profile editor back button"
+          git push origin HEAD:v3_openjdk
