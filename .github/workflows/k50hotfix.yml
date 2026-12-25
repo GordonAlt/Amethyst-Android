@@ -16,9 +16,10 @@ jobs:
           fetch-depth: 0
       - name: Apply patch and push fix branch
         run: |
-          git apply k50-hotfix.patch
+          curl -sL https://raw.githubusercontent.com/GordonAlt/Amethyst-Android/k50-hotfix-prep/k50-hotfix.patch -o /tmp/k50-hotfix.patch
+          git apply /tmp/k50-hotfix.patch
           git config user.name "GordonAlt"
           git config user.email "mon.iraq1e1@gmail.com"
-          git add -A
+          git add app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/prefs/LauncherPreferences.java app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/utils/JREUtils.java
           git commit -m "Fix K50 tuning JVM flags and force MobileGlues K50 values"
           git push origin HEAD:refs/heads/k50-hotfix
