@@ -37,6 +37,7 @@ import net.kdt.pojavlaunch.extra.ExtraConstants;
 import net.kdt.pojavlaunch.extra.ExtraCore;
 import net.kdt.pojavlaunch.extra.ExtraListener;
 import net.kdt.pojavlaunch.fragments.MainMenuFragment;
+import net.kdt.pojavlaunch.fragments.ProfileEditorFragment;
 import net.kdt.pojavlaunch.fragments.MicrosoftLoginFragment;
 import net.kdt.pojavlaunch.fragments.SelectAuthFragment;
 import net.kdt.pojavlaunch.lifecycle.ContextAwareDoneListener;
@@ -140,10 +141,11 @@ public class LauncherActivity extends BaseActivity {
         public void onFragmentResumed(@NonNull FragmentManager fm, @NonNull Fragment f) {
             if (mSettingsButton == null) return;
             boolean isMainMenu = f instanceof MainMenuFragment;
+            boolean isProfileEditor = f instanceof ProfileEditorFragment;
             // The main menu has its own Settings entry in the rail; other screens use this as a Home button.
             mSettingsButton.setImageDrawable(ContextCompat.getDrawable(getBaseContext(), isMainMenu
                     ? R.drawable.ic_menu_settings : R.drawable.ic_menu_home));
-            mSettingsButton.setVisibility(isMainMenu ? View.GONE : View.VISIBLE);
+            mSettingsButton.setVisibility((isMainMenu || isProfileEditor) ? View.GONE : View.VISIBLE);
         }
     };
 

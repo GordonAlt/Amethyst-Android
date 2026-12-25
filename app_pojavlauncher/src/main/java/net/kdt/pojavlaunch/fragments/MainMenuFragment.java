@@ -8,8 +8,9 @@ import static net.kdt.pojavlaunch.Tools.runOnUiThread;
 import static net.kdt.pojavlaunch.Tools.shareLog;
 
 import android.content.Intent;
-import android.graphics.Matrix;
 import android.graphics.SurfaceTexture;
+import android.view.Gravity;
+import android.widget.FrameLayout;
 import android.graphics.Typeface;
 import android.media.MediaPlayer;
 import android.view.TextureView;
@@ -52,6 +53,7 @@ public class MainMenuFragment extends Fragment {
 
     private mcVersionSpinner mVersionSpinner;
     private TextureView mBackgroundVideo;
+    private FrameLayout mHeroContainer;
     private MediaPlayer mMediaPlayer;
 
     public MainMenuFragment(){
@@ -75,13 +77,18 @@ public class MainMenuFragment extends Fragment {
         final ImageButton editProfileButton = view.findViewById(R.id.edit_profile_button);
         final View playButton = view.findViewById(R.id.play_button);
         mVersionSpinner = view.findViewById(R.id.mc_version_spinner);
-        final ViewGroup heroContainer = view.findViewById(R.id.hero_container);
-        if (heroContainer != null) {
+        mHeroContainer = view.findViewById(R.id.hero_container);
+        if (mHeroContainer != null) {
             mBackgroundVideo = new TextureView(requireContext());
             mBackgroundVideo.setAlpha(0f);
             // Above the static hero picture, below the scrim and the title.
-            heroContainer.addView(mBackgroundVideo, Math.min(1, heroContainer.getChildCount()),
+            mHeroContainer.addView(mBackgroundVideo, Math.min(1, mHeroContainer.getChildCount()),
                     new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            mHeroContainer.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+                if (mMediaPlayer != null) {
+                    updateBackgroundVideoSize(mMediaPlayer.getVideoWidth(), mMediaPlayer.getVideoHeight());
+                }
+            });
             mBackgroundVideo.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
                 @Override
                 public void onSurfaceTextureAvailable(SurfaceTexture surface, int width, int height) {
@@ -94,8 +101,8 @@ public class MainMenuFragment extends Fragment {
                         player.setLooping(true);
                         player.setVolume(0f, 0f);
                         player.setOnPreparedListener(prepared -> {
-                            mBackgroundVideo.post(() -> adjustBackgroundVideoTransform(prepared.getVideoWidth(), prepared.getVideoHeight()));
                             prepared.start();
+                            mBackgroundVideo.post(() -> updateBackgroundVideoSize(prepared.getVideoWidth(), prepared.getVideoHeight()));
                             mBackgroundVideo.animate().alpha(1f).setDuration(400).start();
                         });
                         player.prepareAsync();
@@ -107,7 +114,7 @@ public class MainMenuFragment extends Fragment {
                 @Override
                 public void onSurfaceTextureSizeChanged(SurfaceTexture surface, int width, int height) {
                     if (mMediaPlayer != null) {
-                        adjustBackgroundVideoTransform(mMediaPlayer.getVideoWidth(), mMediaPlayer.getVideoHeight());
+                        mBackgroundVideo.post(() -> updateBackgroundVideoSize(mMediaPlayer.getVideoWidth(), mMediaPlayer.getVideoHeight()));
                     }
                 }
 
@@ -241,22 +248,20 @@ public class MainMenuFragment extends Fragment {
         AnimUtils.fadeSlideIn(discordButton, 5);
     }
 
-    private void adjustBackgroundVideoTransform(int videoWidth, int videoHeight) {
-        if (mBackgroundVideo == null) return;
-        int viewWidth = mBackgroundVideo.getWidth();
-        int viewHeight = mBackgroundVideo.getHeight();
-        if (videoWidth <= 0 || videoHeight <= 0 || viewWidth <= 0 || viewHeight <= 0) return;
-        float scaleX = (float) viewWidth / videoWidth;
-        float scaleY = (float) viewHeight / videoHeight;
-        float scale = Math.max(scaleX, scaleY);
-        float scaledWidth = videoWidth * scale;
-        float scaledHeight = videoHeight * scale;
-        float dx = (viewWidth - scaledWidth) / 2f;
-        float dy = (viewHeight - scaledHeight) / 2f;
-        Matrix matrix = new Matrix();
-        matrix.setScale(scale, scale);
-        matrix.postTranslate(dx, dy);
-        mBackgroundVideo.setTransform(matrix);
+    private void updateBackgroundVideoSize(int videoWidth, int videoHeight) {
+        if (mBackgroundVideo == null || mHeroContainer == null) return;
+        int heroWidth = mHeroContainer.getWidth();
+        int heroHeight = mHeroContainer.getHeight();
+        if (videoWidth <= 0 || videoHeight <= 0) return;
+        if (heroWidth <= 0 || heroHeight <= 0) {
+            mHeroContainer.post(() -> updateBackgroundVideoSize(videoWidth, videoHeight));
+            return;
+        }
+        float scale = Math.max(heroWidth / (float) videoWidth, heroHeight / (float) videoHeight);
+        int width = Math.round(videoWidth * scale);
+        int height = Math.round(videoHeight * scale);
+        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(width, height, Gravity.CENTER);
+        mBackgroundVideo.setLayoutParams(params);
     }
 
     @Override
@@ -280,6 +285,7 @@ public class MainMenuFragment extends Fragment {
             mMediaPlayer = null;
         }
         mBackgroundVideo = null;
+        mHeroContainer = null;
         mVersionSpinner = null;
         super.onDestroyView();
     }

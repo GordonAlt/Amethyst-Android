@@ -156,7 +156,7 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:background="@drawable/background_bottom_panel"
-            android:gravity="center_vertical"
+            android:gravity="top"
             android:orientation="vertical"
             android:paddingStart="@dimen/_12sdp"
             android:paddingTop="@dimen/_8sdp"
@@ -172,23 +172,23 @@
                 <com.kdt.mcgui.mcVersionSpinner
                     android:id="@+id/mc_version_spinner"
                     android:layout_width="0dp"
-                    android:layout_height="@dimen/_38sdp"
+                    android:layout_height="@dimen/_42sdp"
                     android:layout_weight="1"
                     android:background="@drawable/launcher_profile_card"
                     android:drawableEnd="@drawable/spinner_arrow"
                     android:ellipsize="end"
                     android:singleLine="true"
                     android:textColor="@color/primary_text"
-                    app:drawableEndPadding="@dimen/_8sdp"
-                    app:drawableEndSize="@dimen/_12sdp"
+                    app:drawableEndPadding="@dimen/_10sdp"
+                    app:drawableEndSize="@dimen/_14sdp"
                     app:drawableStartIntegerScaling="true"
-                    app:drawableStartSize="@dimen/_24sdp" />
+                    app:drawableStartSize="@dimen/_28sdp" />
 
                 <ImageButton
                     android:id="@+id/edit_profile_button"
-                    android:layout_width="@dimen/_38sdp"
-                    android:layout_height="@dimen/_38sdp"
-                    android:layout_marginStart="@dimen/_6sdp"
+                    android:layout_width="@dimen/_42sdp"
+                    android:layout_height="@dimen/_42sdp"
+                    android:layout_marginStart="@dimen/_8sdp"
                     android:background="@drawable/launcher_profile_card"
                     android:contentDescription="@string/launcher_edit_profile"
                     android:padding="@dimen/_9sdp"
@@ -221,6 +221,11 @@
                 android:text="@string/launcher_play_hint"
                 android:textColor="@color/secondary_text"
                 android:textSize="@dimen/_8ssp" />
+
+            <Space
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
 
             <LinearLayout
                 android:layout_width="match_parent"

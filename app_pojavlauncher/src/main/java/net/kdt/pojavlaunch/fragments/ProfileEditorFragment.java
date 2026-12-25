@@ -53,7 +53,7 @@ public class ProfileEditorFragment extends Fragment implements CropperUtils.Crop
     private String mProfileKey;
     private MinecraftProfile mTempProfile = null;
     private String mValueToConsume = "";
-    private Button mSaveButton, mDeleteButton, mControlSelectButton, mGameDirButton, mVersionSelectButton;
+    private Button mSaveButton, mDeleteButton, mBackButton, mControlSelectButton, mGameDirButton, mVersionSelectButton;
     private Spinner mDefaultRuntime, mDefaultRenderer;
     private CheckBox mUseANGLE;
     private EditText mDefaultName, mDefaultJvmArgument;
@@ -99,6 +99,10 @@ public class ProfileEditorFragment extends Fragment implements CropperUtils.Crop
             save();
             Tools.backToMainMenu(requireActivity());
         });
+
+        if (mBackButton != null) {
+            mBackButton.setOnClickListener(v -> Tools.backToMainMenu(requireActivity()));
+        }
 
         mDeleteButton.setOnClickListener(v -> {
             if(LauncherProfiles.mainProfileJson.profiles.size() > 1){
@@ -241,6 +245,7 @@ public class ProfileEditorFragment extends Fragment implements CropperUtils.Crop
 
         mSaveButton = view.findViewById(R.id.vprof_editor_save_button);
         mDeleteButton = view.findViewById(R.id.vprof_editor_delete_button);
+        mBackButton = view.findViewById(R.id.vprof_editor_back_button);
         mControlSelectButton = view.findViewById(R.id.vprof_editor_ctrl_button);
         mVersionSelectButton = view.findViewById(R.id.vprof_editor_version_button);
         mGameDirButton = view.findViewById(R.id.vprof_editor_path_button);
