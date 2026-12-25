@@ -1,0 +1,53 @@
+name: Add mods downloader
+
+on:
+  push:
+    paths:
+      - '.github/workflows/fix12.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  add:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v3_openjdk
+          fetch-depth: 1
+      - run: |
+          set -euo pipefail
+          curl -sSL -o /tmp/m.zip "https://tmpfiles.org/dl/1798193472.f5ccfe330729e62f/wwAvPbPnu8Mb/amethyst-android-mod-download-round.zip"
+          echo "134a7bf94299fee37cc54f1d0d93911f9aed4bb4cc40dad9cb7ce0f85f34e8b1  /tmp/m.zip" | sha256sum -c -
+          rm -rf /tmp/m && unzip -q -o /tmp/m.zip -d /tmp/m
+          S=/tmp/m/Amethyst-Android/app_pojavlauncher/src/main
+          D=app_pojavlauncher/src/main
+          cp $S/java/net/kdt/pojavlaunch/fragments/ModMenuFragment.java $D/java/net/kdt/pojavlaunch/fragments/
+          cp $S/java/net/kdt/pojavlaunch/fragments/ModDownloadFragment.java $D/java/net/kdt/pojavlaunch/fragments/
+          cp $S/res/layout/fragment_mod_menu.xml $D/res/layout/
+          cp $S/res/layout/fragment_mod_download.xml $D/res/layout/
+          cp $S/res/layout/item_mod_download.xml $D/res/layout/
+          cp $S/res/layout/sheet_mod_download.xml $D/res/layout/
+          cp $S/res/values/strings.xml $D/res/values/
+          python3 - <<'PY'
+          p='app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/ModDownloadFragment.java'
+          s=open(p).read()
+          tail='    static class IOExceptionWrapper { String error; }\n}'
+          i=s.find(tail)
+          assert i>0
+          s=s[:i]+tail+'\n'
+          s=s.replace('new ModDownloadAdapter(requireContext(), this)','new ModDownloadAdapter(requireContext(), this::openVersionSheet)')
+          s=s.replace('long total = c.getContentLengthLong();','long total = (long) c.getContentLength();')
+          assert 'getContentLengthLong' not in s
+          assert 'this::openVersionSheet' in s
+          open(p,'w').write(s)
+          print('patched')
+          PY
+          git rm -q .github/workflows/fix12.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Add mods: Modrinth search and download screen"
+          git push origin HEAD:v3_openjdk
