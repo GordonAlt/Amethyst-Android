@@ -1,0 +1,6 @@
+exit=1
+409:/home/runner/work/Amethyst-Android/Amethyst-Android/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/ModDownloadFragment.java:925: error: method does not override or implement a method from a supertype
+412:/home/runner/work/Amethyst-Android/Amethyst-Android/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/ModDownloadFragment.java:1135: error: variable projectId is already defined in method fetchVersions(String,String,String,String,String)
+425:FAILURE: Build failed with an exception.
+435:  /home/runner/work/Amethyst-Android/Amethyst-Android/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/ModDownloadFragment.java:925: error: method does not override or implement a method from a supertype
+438:  /home/runner/work/Amethyst-Android/Amethyst-Android/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/fragments/ModDownloadFragment.java:1135: error: variable projectId is already defined in method fetchVersions(String,String,String,String,String)
