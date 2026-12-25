@@ -237,10 +237,7 @@ public class mcVersionSpinner extends ExtendedTextView {
             android.transition.TransitionSet enter = new android.transition.TransitionSet();
             android.transition.Fade fade = new android.transition.Fade();
             fade.setDuration(180);
-            android.transition.Scale scale = new android.transition.Scale();
-            scale.setDuration(180);
             enter.addTransition(fade);
-            enter.addTransition(scale);
             mPopupAnimation = enter;
             mPopupWindow.setEnterTransition(enter);
             mPopupWindow.setExitTransition(enter);
