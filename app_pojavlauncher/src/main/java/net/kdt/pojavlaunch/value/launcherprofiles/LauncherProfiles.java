@@ -17,9 +17,16 @@ import java.util.UUID;
 public class LauncherProfiles {
     public static MinecraftLauncherProfiles mainProfileJson;
     private static final File launcherProfilesFile = new File(Tools.GAME_PROFILES_FILE);
+    private static long sLoadedLastModified = -1L;
+    private static long sLoadedFileLength = -1L;
 
     /** Reload the profile from the file, creating a default one if necessary */
     public static void load(){
+        if (mainProfileJson != null && launcherProfilesFile.exists()
+                && sLoadedLastModified == launcherProfilesFile.lastModified()
+                && sLoadedFileLength == launcherProfilesFile.length()) {
+            return;
+        }
         if (launcherProfilesFile.exists()) {
             try {
                 mainProfileJson = Tools.GLOBAL_GSON.fromJson(Tools.read(launcherProfilesFile.getAbsolutePath()), MinecraftLauncherProfiles.class);
@@ -39,6 +46,14 @@ public class LauncherProfiles {
         if(normalizeProfileIds(mainProfileJson)){
             write();
             load();
+            return;
+        }
+        if (launcherProfilesFile.exists()) {
+            sLoadedLastModified = launcherProfilesFile.lastModified();
+            sLoadedFileLength = launcherProfilesFile.length();
+        } else {
+            sLoadedLastModified = -1L;
+            sLoadedFileLength = -1L;
         }
     }
 
@@ -46,6 +61,8 @@ public class LauncherProfiles {
     public static void write() {
         try {
             Tools.write(launcherProfilesFile.getAbsolutePath(), mainProfileJson.toJson());
+            sLoadedLastModified = -1L;
+            sLoadedFileLength = -1L;
         } catch (IOException e) {
             Log.e(LauncherProfiles.class.toString(), "Failed to write profile file", e);
             throw new RuntimeException(e);

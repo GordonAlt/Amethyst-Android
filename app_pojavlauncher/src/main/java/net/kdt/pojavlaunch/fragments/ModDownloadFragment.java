@@ -6,6 +6,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.util.LruCache;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -41,15 +42,18 @@ import net.kdt.pojavlaunch.widget.PixelProgressView;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.lang.ref.WeakReference;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 
@@ -738,27 +742,7 @@ public class ModDownloadFragment extends Fragment {
             name.setText(dep.title == null ? dep.projectId : dep.title);
             size.setText(formatSize(dep.size));
             icon.setTag(dep.iconUrl);
-            icon.setImageResource(R.drawable.ic_menu_mods);
-            if (dep.iconUrl != null && !dep.iconUrl.isEmpty()) {
-                final String url = dep.iconUrl;
-                PojavApplication.sExecutorService.execute(() -> {
-                    try {
-                        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-                        c.setConnectTimeout(15000);
-                        c.setReadTimeout(15000);
-                        InputStream in = c.getInputStream();
-                        Bitmap bmp = BitmapFactory.decodeStream(in);
-                        in.close();
-                        c.disconnect();
-                        if (bmp != null) {
-                            Tools.runOnUiThread(() -> {
-                                if (url.equals(icon.getTag())) icon.setImageBitmap(bmp);
-                            });
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                });
-            }
+            IconLoader.load(dep.iconUrl, icon);
 
             button.setOnClickListener(v -> downloadDependency(dep));
             list.addView(row);
@@ -1337,6 +1321,96 @@ public class ModDownloadFragment extends Fragment {
 
     // ---------------------------------------------------------------- adapter
 
+    /**
+     * Small URL-keyed icon loader: keeps decoded icons in an in-memory LRU cache,
+     * downsamples them to display size and merges duplicate in-flight requests.
+     */
+    static final class IconLoader {
+        private static final int MAX_ICON_PIXELS = 256;
+        private static final LruCache<String, Bitmap> sCache = new LruCache<String, Bitmap>(8 * 1024 * 1024) {
+            @Override
+            protected int sizeOf(String key, Bitmap value) {
+                return value.getByteCount();
+            }
+        };
+        private static final HashMap<String, List<WeakReference<ImageView>>> sPending = new HashMap<>();
+
+        private IconLoader() {}
+
+        static void load(final String url, final ImageView view) {
+            if (view == null) return;
+            if (url == null || url.isEmpty()) {
+                view.setImageResource(R.drawable.ic_menu_mods);
+                return;
+            }
+            Bitmap cached = sCache.get(url);
+            if (cached != null) {
+                view.setImageBitmap(cached);
+                return;
+            }
+            view.setImageResource(R.drawable.ic_menu_mods);
+            synchronized (sPending) {
+                List<WeakReference<ImageView>> waiters = sPending.get(url);
+                if (waiters != null) {
+                    waiters.add(new WeakReference<>(view));
+                    return;
+                }
+                waiters = new ArrayList<>();
+                waiters.add(new WeakReference<>(view));
+                sPending.put(url, waiters);
+            }
+            PojavApplication.sExecutorService.execute(() -> {
+                Bitmap bmp = null;
+                try {
+                    bmp = decode(url);
+                } catch (Throwable ignored) {
+                }
+                final Bitmap result = bmp;
+                if (result != null) sCache.put(url, result);
+                Tools.runOnUiThread(() -> {
+                    List<WeakReference<ImageView>> waiters;
+                    synchronized (sPending) {
+                        waiters = sPending.remove(url);
+                    }
+                    if (waiters == null) return;
+                    for (WeakReference<ImageView> ref : waiters) {
+                        ImageView v = ref.get();
+                        if (v != null && url.equals(v.getTag())) v.setImageBitmap(result);
+                    }
+                });
+            });
+        }
+
+        private static Bitmap decode(String url) throws Exception {
+            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            try {
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(15000);
+                byte[] data;
+                try (InputStream in = c.getInputStream()) {
+                    ByteArrayOutputStream out = new ByteArrayOutputStream();
+                    byte[] buffer = new byte[8192];
+                    int read;
+                    while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+                    data = out.toByteArray();
+                }
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                BitmapFactory.decodeByteArray(data, 0, data.length, bounds);
+                int sampleSize = 1;
+                while (bounds.outWidth / (sampleSize * 2) >= MAX_ICON_PIXELS
+                        || bounds.outHeight / (sampleSize * 2) >= MAX_ICON_PIXELS) {
+                    sampleSize *= 2;
+                }
+                BitmapFactory.Options options = new BitmapFactory.Options();
+                options.inSampleSize = sampleSize;
+                return BitmapFactory.decodeByteArray(data, 0, data.length, options);
+            } finally {
+                c.disconnect();
+            }
+        }
+    }
+
     static class ModDownloadAdapter extends RecyclerView.Adapter<ModDownloadAdapter.VH> {
         interface ClickListener {
             void onClick(ModHit hit);
@@ -1377,27 +1451,7 @@ public class ModDownloadFragment extends Fragment {
             holder.description.setText(hit.description == null ? "" : hit.description);
             holder.downloads.setText(context.getString(R.string.mods_download_downloads, hit.downloads));
             holder.icon.setTag(hit.iconUrl);
-            holder.icon.setImageResource(R.drawable.ic_menu_mods);
-            if (hit.iconUrl != null && !hit.iconUrl.isEmpty()) {
-                final String url = hit.iconUrl;
-                PojavApplication.sExecutorService.execute(() -> {
-                    try {
-                        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-                        c.setConnectTimeout(15000);
-                        c.setReadTimeout(15000);
-                        InputStream in = c.getInputStream();
-                        Bitmap bmp = BitmapFactory.decodeStream(in);
-                        in.close();
-                        c.disconnect();
-                        if (bmp != null) {
-                            Tools.runOnUiThread(() -> {
-                                if (url.equals(holder.icon.getTag())) holder.icon.setImageBitmap(bmp);
-                            });
-                        }
-                    } catch (Throwable ignored) {
-                    }
-                });
-            }
+            IconLoader.load(hit.iconUrl, holder.icon);
             holder.itemView.setOnClickListener(v -> listener.onClick(hit));
         }
 

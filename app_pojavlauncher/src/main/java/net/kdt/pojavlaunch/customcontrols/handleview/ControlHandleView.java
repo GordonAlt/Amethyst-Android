@@ -77,10 +77,6 @@ public class ControlHandleView extends View {
                 setX(getX() + event.getX() - mXOffset);
                 setY(getY() + event.getY() - mYOffset);
 
-                System.out.println(getX() - mView.getControlView().getX());
-                System.out.println(getY() - mView.getControlView().getY());
-
-
                 float w = getX() - mView.getControlView().getX();
                 float h = getY() - mView.getControlView().getY();
                 String icon = mView.getProperties().icon;

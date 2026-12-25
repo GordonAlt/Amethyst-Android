@@ -8,6 +8,7 @@ import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.util.SparseArray;
 import android.view.Gravity;
 
 import net.kdt.pojavlaunch.R;
@@ -63,6 +64,9 @@ public final class ControlTheme {
     private static final int COLOR_SLOT_FACE = 0xE62B2B2B;
     private static final int COLOR_SLOT_LINE = 0xFF7A7A7A;
     private static final int COLOR_SLOT_SELECTED = 0xFFE6E6E6;
+
+    private static final SparseArray<Drawable> sGlyphCache = new SparseArray<>();
+    private static final SparseArray<Drawable> sGlyphShadowCache = new SparseArray<>();
 
     private ControlTheme() {}
 
@@ -202,19 +206,43 @@ public final class ControlTheme {
     /**
      * Draw one pixel glyph. Used by control buttons and by the hotbar overlay.
      */
+    private static Drawable getCachedGlyph(Context context, int resId) {
+        Drawable drawable = sGlyphCache.get(resId);
+        if (drawable == null) {
+            drawable = context.getResources().getDrawable(resId, context.getTheme());
+            if (drawable == null) return null;
+            drawable = drawable.mutate();
+            sGlyphCache.put(resId, drawable);
+        }
+        return drawable;
+    }
+
+    private static Drawable getCachedGlyphShadow(Context context, int resId, Drawable source) {
+        Drawable shadowDrawable = sGlyphShadowCache.get(resId);
+        if (shadowDrawable == null) {
+            Drawable.ConstantState state = source.getConstantState();
+            if (state == null) return null;
+            shadowDrawable = state.newDrawable(context.getResources()).mutate();
+            shadowDrawable.setTint(0x99000000);
+            sGlyphShadowCache.put(resId, shadowDrawable);
+        }
+        return shadowDrawable;
+    }
+
     public static void drawGlyph(Canvas canvas, Context context, int resId, float left, float top,
                                  float size, int color, boolean shadow) {
         if (context == null || resId == 0 || size <= 0) return;
         try {
-            Drawable drawable = context.getResources().getDrawable(resId, context.getTheme()).mutate();
+            Drawable drawable = getCachedGlyph(context, resId);
             if (drawable == null) return;
-            Drawable shadowDrawable = drawable.getConstantState() == null ? null : drawable.getConstantState().newDrawable();
-            if (shadow && shadowDrawable != null) {
-                float offset = Math.max(1f, size * 0.06f);
-                shadowDrawable.setBounds(Math.round(left + offset), Math.round(top + offset),
-                        Math.round(left + size + offset), Math.round(top + size + offset));
-                shadowDrawable.setTint(0x99000000);
-                shadowDrawable.draw(canvas);
+            if (shadow) {
+                Drawable shadowDrawable = getCachedGlyphShadow(context, resId, drawable);
+                if (shadowDrawable != null) {
+                    float offset = Math.max(1f, size * 0.06f);
+                    shadowDrawable.setBounds(Math.round(left + offset), Math.round(top + offset),
+                            Math.round(left + size + offset), Math.round(top + size + offset));
+                    shadowDrawable.draw(canvas);
+                }
             }
             drawable.setBounds(Math.round(left), Math.round(top), Math.round(left + size), Math.round(top + size));
             drawable.setTint(color);

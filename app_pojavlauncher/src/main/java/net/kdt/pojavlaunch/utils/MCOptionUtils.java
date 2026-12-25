@@ -20,13 +20,16 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class MCOptionUtils {
-    private static final HashMap<String,String> sParameterMap = new HashMap<>();
-    private static final ArrayList<WeakReference<MCOptionListener>> sOptionListeners = new ArrayList<>();
+    private static volatile ConcurrentHashMap<String,String> sParameterMap = new ConcurrentHashMap<>();
+    private static final CopyOnWriteArrayList<WeakReference<MCOptionListener>> sOptionListeners = new CopyOnWriteArrayList<>();
     private static FileObserver sFileObserver;
-    private static String sOptionFolderPath = null;
+    private static volatile String sOptionFolderPath = null;
     public interface MCOptionListener {
         /** Called when an option is changed. Don't know which one though */
         void onOptionChanged();
@@ -53,7 +56,7 @@ public class MCOptionUtils {
         }
         sOptionFolderPath = folderPath; // Yeah I know, it may be redundant
 
-        sParameterMap.clear();
+        HashMap<String,String> newParameterMap = new HashMap<>();
 
         try {
             BufferedReader reader = new BufferedReader(new FileReader(optionFile));
@@ -64,12 +67,13 @@ public class MCOptionUtils {
                     Log.w(Tools.APP_NAME, "No colon on line \""+line+"\", skipping");
                     continue;
                 }
-                sParameterMap.put(line.substring(0,firstColonIndex), line.substring(firstColonIndex+1));
+                newParameterMap.put(line.substring(0,firstColonIndex), line.substring(firstColonIndex+1));
             }
             reader.close();
         } catch (IOException e) {
             Log.w(Tools.APP_NAME, "Could not load options.txt", e);
         }
+        sParameterMap = new ConcurrentHashMap<>(newParameterMap);
     }
 
     public static void set(String key, String value) {
@@ -101,10 +105,11 @@ public class MCOptionUtils {
 
     public static void save() {
         StringBuilder result = new StringBuilder();
-        for(String key : sParameterMap.keySet())
+        Map<String,String> parameterMap = sParameterMap;
+        for(String key : parameterMap.keySet())
             result.append(key)
                     .append(':')
-                    .append(sParameterMap.get(key))
+                    .append(parameterMap.get(key))
                     .append('\n');
 
         try {

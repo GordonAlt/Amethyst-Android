@@ -390,8 +390,7 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                 if(mPreviousResult != null) {
                     int prevLength = mModItems.length;
                     mModItems = finalModItems;
-                    notifyItemChanged(prevLength);
-                    notifyItemRangeInserted(prevLength+1, mModItems.length);
+                    notifyItemRangeInserted(prevLength, mModItems.length - prevLength);
                 }else {
                     mModItems = finalModItems;
                     notifyDataSetChanged();
