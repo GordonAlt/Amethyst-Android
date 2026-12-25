@@ -1,5 +1,8 @@
 name: K50 hotfix
 on:
+  push:
+    branches:
+      - 'k50-hotfix-prep'
   workflow_dispatch:
 permissions:
   contents: write
