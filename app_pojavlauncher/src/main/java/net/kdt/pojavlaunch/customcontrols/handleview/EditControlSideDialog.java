@@ -584,7 +584,7 @@ public class EditControlSideDialog extends SideDialogView {
                         } catch (Throwable ignored) {
                         }
                     }
-                    label.setText(name);
+                    label.setText(ControlData.getButtonIconLabel(name));
                 }
 
                 String tileName = position == 0 ? "" : filtered.get(position - 1);
@@ -630,7 +630,9 @@ public class EditControlSideDialog extends SideDialogView {
                 String query = s.toString().toLowerCase();
                 filtered.clear();
                 for (String name : allNames) {
-                    if (query.isEmpty() || name.toLowerCase().contains(query)) {
+                    String searchName = name.toLowerCase();
+                    String searchLabel = ControlData.getButtonIconLabel(name).toLowerCase();
+                    if (query.isEmpty() || searchName.contains(query) || searchLabel.contains(query)) {
                         filtered.add(name);
                     }
                 }
