@@ -19,6 +19,9 @@ public class DeleteButton extends Button implements ActionButtonInterface {
         setOnClickListener(this);
         setAllCaps(true);
         setText(R.string.global_delete);
+        setTextSize(10f);
+        setSingleLine(true);
+        setMaxLines(1);
 
     }
 

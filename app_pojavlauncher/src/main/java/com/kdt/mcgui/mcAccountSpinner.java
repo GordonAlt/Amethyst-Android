@@ -184,7 +184,7 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
     @Override
     public boolean performClick() {
         View selected = getSelectedView();
-        final View arrow = selected == null ? null : selected.findViewById(R.id.account_item_arrow);
+        final View arrow = null; // arrow removed from collapsed account item
         if (arrow != null) {
             arrow.animate().cancel();
             arrow.animate().rotation(180f).setDuration(180L).start();

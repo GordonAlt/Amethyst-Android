@@ -19,6 +19,9 @@ public class AddSubButton extends Button implements ActionButtonInterface {
 
     public void init() {
         setText(R.string.customctrl_addsubbutton);
+        setTextSize(10f);
+        setSingleLine(true);
+        setMaxLines(1);
         setOnClickListener(this);
     }
 

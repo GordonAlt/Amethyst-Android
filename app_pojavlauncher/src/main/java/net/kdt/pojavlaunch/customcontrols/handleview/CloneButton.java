@@ -19,6 +19,9 @@ public class CloneButton extends Button implements ActionButtonInterface {
         setOnClickListener(this);
         setAllCaps(true);
         setText(R.string.global_clone);
+        setTextSize(10f);
+        setSingleLine(true);
+        setMaxLines(1);
     }
 
     private ControlInterface mCurrentlySelectedButton = null;

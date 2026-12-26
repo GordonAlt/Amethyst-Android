@@ -66,7 +66,34 @@ public class CustomControlsActivity extends BaseActivity implements EditorExitab
 		mPullDrawerButton.setOnClickListener(v -> mDrawerLayout.openDrawer(mDrawerNavigationView));
 		mDrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
 
-		mDrawerAdapter = new ArrayAdapter<>(this, R.layout.item_drawer, R.id.drawer_item_text, buildMenuItems());
+		final int[] drawerIcons = new int[] {
+				R.drawable.ic_add,
+				R.drawable.ic_ctrl_hotbar,
+				R.drawable.ic_ctrl_joystick,
+				R.drawable.ic_folder,
+				R.drawable.ic_file,
+				R.drawable.ic_check_accent,
+				R.drawable.ic_nav_share,
+				R.drawable.ic_setting_video,
+				R.drawable.ic_file,
+				R.drawable.ic_folder,
+				R.drawable.ic_edit_profile,
+				R.drawable.ic_setting_gesture_time,
+				R.drawable.ic_setting_screen_resolution,
+				R.drawable.ic_ctrl_offhand
+		};
+		mDrawerAdapter = new ArrayAdapter<String>(this, R.layout.item_drawer, R.id.drawer_item_text, buildMenuItems()) {
+			@androidx.annotation.NonNull
+			@Override
+			public android.view.View getView(int position, android.view.View convertView, @androidx.annotation.NonNull android.view.ViewGroup parent) {
+				android.view.View v = super.getView(position, convertView, parent);
+				android.widget.TextView tv = v.findViewById(R.id.drawer_item_text);
+				if (tv != null && position < drawerIcons.length) {
+					tv.setCompoundDrawablesWithIntrinsicBounds(drawerIcons[position], 0, 0, 0);
+				}
+				return v;
+			}
+		};
 		mDrawerNavigationView.setAdapter(mDrawerAdapter);
 		mDrawerNavigationView.setOnItemClickListener((parent, view, position, id) -> {
 			switch(position) {

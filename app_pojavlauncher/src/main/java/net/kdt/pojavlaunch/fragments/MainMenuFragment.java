@@ -270,6 +270,12 @@ public class MainMenuFragment extends Fragment {
             return;
         }
         float scale = Math.max(heroWidth / (float) videoWidth, heroHeight / (float) videoHeight);
+        // Overscan so the slow horizontal parallax pan never exposes an uncovered edge.
+        // Keep at least ~12dp of margin on each side for the pan amplitude.
+        float panPx = 12f * getResources().getDisplayMetrics().density;
+        float minScaleForPan = (heroWidth + 2f * panPx) / (float) videoWidth;
+        scale = Math.max(scale, minScaleForPan);
+        scale *= 1.06f;
         int width = Math.round(videoWidth * scale);
         int height = Math.round(videoHeight * scale);
         FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(width, height, Gravity.CENTER);
