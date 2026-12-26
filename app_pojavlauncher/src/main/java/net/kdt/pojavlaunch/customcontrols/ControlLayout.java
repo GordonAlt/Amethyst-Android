@@ -59,6 +59,7 @@ public class ControlLayout extends FrameLayout {
 	private boolean mControlVisible = false;
 
 	private EditControlSideDialog mControlDialog = null;
+	public ControlInterface currentlyEditedButton = null;
 	private ControlHandleView mHandleView;
 	private ControlButtonMenuListener mMenuListener;
 	public ActionRow mActionRow = null;
@@ -387,6 +388,7 @@ public class ControlLayout extends FrameLayout {
 
 		mControlDialog.internalChanges = true;
 		mControlDialog.setCurrentlyEditedButton(button);
+		currentlyEditedButton = button;
 
 		mControlDialog.appear(button.getControlView().getX() + button.getControlView().getWidth()/2f < currentDisplayMetrics.widthPixels/2f);
 		button.loadEditValues(mControlDialog);

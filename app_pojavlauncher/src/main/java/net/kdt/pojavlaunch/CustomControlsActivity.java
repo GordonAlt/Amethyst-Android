@@ -6,7 +6,9 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.DocumentsContract;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -17,8 +19,11 @@ import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.drawerlayout.widget.DrawerLayout;
 
+import net.kdt.pojavlaunch.PojavApplication;
 import net.kdt.pojavlaunch.customcontrols.ControlData;
 import net.kdt.pojavlaunch.customcontrols.ControlDrawerData;
+import net.kdt.pojavlaunch.customcontrols.KeybindActionScanner;
+import net.kdt.pojavlaunch.customcontrols.buttons.ControlInterface;
 import net.kdt.pojavlaunch.customcontrols.ControlJoystickData;
 import net.kdt.pojavlaunch.customcontrols.ControlLayout;
 import net.kdt.pojavlaunch.customcontrols.ControlPresets;
@@ -110,6 +115,140 @@ public class CustomControlsActivity extends BaseActivity implements EditorExitab
 			mDrawerLayout.closeDrawers();
 		});
 		mControlLayout.setModifiable(true);
+
+		// Tabbed editor (Round 19): Layout / Widgets / Presets.
+		final View panelLayout = findViewById(R.id.panel_layout);
+		final View panelWidgets = findViewById(R.id.panel_widgets);
+		final View panelPresets = findViewById(R.id.panel_presets);
+		Button tabLayout = findViewById(R.id.tab_layout);
+		Button tabWidgets = findViewById(R.id.tab_widgets);
+		Button tabPresets = findViewById(R.id.tab_presets);
+		View.OnClickListener tabClick = v -> {
+			if (panelLayout != null) panelLayout.setVisibility(View.GONE);
+			if (panelWidgets != null) panelWidgets.setVisibility(View.GONE);
+			if (panelPresets != null) panelPresets.setVisibility(View.GONE);
+			if (v == tabLayout && panelLayout != null) panelLayout.setVisibility(View.VISIBLE);
+			if (v == tabWidgets && panelWidgets != null) panelWidgets.setVisibility(View.VISIBLE);
+			if (v == tabPresets && panelPresets != null) panelPresets.setVisibility(View.VISIBLE);
+		};
+		if (tabLayout != null) tabLayout.setOnClickListener(tabClick);
+		if (tabWidgets != null) tabWidgets.setOnClickListener(tabClick);
+		if (tabPresets != null) tabPresets.setOnClickListener(tabClick);
+
+		// Widgets tab: grouped keybind actions with search.
+		final EditText widgetSearch = findViewById(R.id.widget_search);
+		final ListView widgetList = findViewById(R.id.widget_list);
+		final List<KeybindActionScanner.Action> widgetActions = new ArrayList<>();
+		final List<Object> widgetRows = new ArrayList<>();
+		android.widget.BaseAdapter widgetAdapter = new android.widget.BaseAdapter() {
+			private static final int TYPE_HEADER = 0;
+			private static final int TYPE_ACTION = 1;
+			@Override public int getViewTypeCount() { return 2; }
+			@Override public int getItemViewType(int position) { return widgetRows.get(position) instanceof String ? TYPE_HEADER : TYPE_ACTION; }
+			@Override public int getCount() { return widgetRows.size(); }
+			@Override public Object getItem(int position) { return widgetRows.get(position); }
+			@Override public long getItemId(int position) { return position; }
+			@Override
+			public View getView(int position, View convertView, ViewGroup parent) {
+				Object item = widgetRows.get(position);
+				if (item instanceof String) {
+					TextView tv;
+					if (convertView == null) tv = new TextView(CustomControlsActivity.this);
+					else tv = (TextView) convertView;
+					tv.setText((String) item);
+					tv.setTextColor(0xFF62C13C);
+					tv.setTextSize(12f);
+					tv.setPadding((int) Tools.dpToPx(4), (int) Tools.dpToPx(8), (int) Tools.dpToPx(4), (int) Tools.dpToPx(4));
+					return tv;
+				}
+				KeybindActionScanner.Action a = (KeybindActionScanner.Action) item;
+				View view = convertView;
+				if (view == null) view = getLayoutInflater().inflate(R.layout.item_keybind_action, parent, false);
+				TextView label = view.findViewById(R.id.keybind_label);
+				TextView subtitle = view.findViewById(R.id.keybind_subtitle);
+				TextView bound = view.findViewById(R.id.keybind_bound);
+				if (label != null) label.setText(a.label == null ? a.id : a.label);
+				if (subtitle != null) subtitle.setText("Key: " + a.boundKey);
+				if (bound != null) bound.setText(a.boundKey > 0 ? "Bound" : "");
+				return view;
+			}
+		};
+		if (widgetList != null) widgetList.setAdapter(widgetAdapter);
+
+		Runnable rebuildWidgets = () -> {
+			String q = widgetSearch == null ? "" : widgetSearch.getText().toString().trim().toLowerCase();
+			widgetRows.clear();
+			java.util.Map<String, java.util.List<KeybindActionScanner.Action>> groups = new java.util.LinkedHashMap<>();
+			for (KeybindActionScanner.Action a : widgetActions) {
+				String label = a.label == null ? "" : a.label.toLowerCase();
+				String cat = a.category == null ? "" : a.category.toLowerCase();
+				String id = a.id == null ? "" : a.id.toLowerCase();
+				if (!q.isEmpty() && !label.contains(q) && !cat.contains(q) && !id.contains(q)) continue;
+				String category = (a.category == null || a.category.trim().isEmpty()) ? "Other" : a.category.trim();
+				groups.computeIfAbsent(category, k -> new java.util.ArrayList<>()).add(a);
+			}
+			java.util.List<String> cats = new java.util.ArrayList<>(groups.keySet());
+			cats.sort((x, y) -> {
+				boolean xv = x.equalsIgnoreCase("Vanilla");
+				boolean yv = y.equalsIgnoreCase("Vanilla");
+				if (xv && !yv) return -1;
+				if (yv && !xv) return 1;
+				return x.compareToIgnoreCase(y);
+			});
+			for (String cat : cats) {
+				java.util.List<KeybindActionScanner.Action> list = groups.get(cat);
+				list.sort((a, b) -> {
+					String la = a.label == null ? "" : a.label;
+					String lb = b.label == null ? "" : b.label;
+					return la.compareToIgnoreCase(lb);
+				});
+				widgetRows.add(cat);
+				widgetRows.addAll(list);
+			}
+			widgetAdapter.notifyDataSetChanged();
+		};
+		if (widgetSearch != null) widgetSearch.addTextChangedListener(new android.text.TextWatcher() {
+			@Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+			@Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+			@Override public void afterTextChanged(android.text.Editable s) { rebuildWidgets.run(); }
+		});
+		if (widgetList != null) widgetList.setOnItemClickListener((parent, view, position, id) -> {
+			if (position < 0 || position >= widgetRows.size()) return;
+			Object item = widgetRows.get(position);
+			if (!(item instanceof KeybindActionScanner.Action)) return;
+			KeybindActionScanner.Action action = (KeybindActionScanner.Action) item;
+			ControlInterface selected = mControlLayout.currentlyEditedButton;
+			if (selected == null) {
+				Toast.makeText(CustomControlsActivity.this, "Select a control first", Toast.LENGTH_SHORT).show();
+				return;
+			}
+			int key = KeybindActionScanner.ensureActionBinding(action.id, selected.getProperties(), CustomControlsActivity.this, true);
+			selected.getProperties().name = action.label;
+			selected.getProperties().keybindAction = action.id;
+			selected.getProperties().keycodes = new int[]{key, net.kdt.pojavlaunch.LwjglGlfwKeycode.GLFW_KEY_UNKNOWN, net.kdt.pojavlaunch.LwjglGlfwKeycode.GLFW_KEY_UNKNOWN, net.kdt.pojavlaunch.LwjglGlfwKeycode.GLFW_KEY_UNKNOWN};
+			action.boundKey = key;
+			selected.setProperties(selected.getProperties(), false);
+			selected.getControlView().invalidate();
+			Toast.makeText(CustomControlsActivity.this, "Action set: " + action.label, Toast.LENGTH_SHORT).show();
+			rebuildWidgets.run();
+		});
+
+		// Load widget actions on a background thread.
+		PojavApplication.sExecutorService.execute(() -> {
+			final java.util.List<KeybindActionScanner.Action> result = KeybindActionScanner.scanActions(CustomControlsActivity.this);
+			Tools.runOnUiThread(() -> {
+				widgetActions.clear();
+				widgetActions.addAll(result);
+				rebuildWidgets.run();
+			});
+		});
+
+		// Presets tab.
+		Button savePreset = findViewById(R.id.preset_save_button);
+		Button loadPreset = findViewById(R.id.preset_load_button);
+		if (savePreset != null) savePreset.setOnClickListener(v -> showSavePresetDialog());
+		if (loadPreset != null) loadPreset.setOnClickListener(v -> showLoadPresetDialog());
+
 		try {
 			mControlLayout.loadLayout(LauncherPreferences.PREF_DEFAULTCTRL_PATH);
 		}catch (IOException e) {
