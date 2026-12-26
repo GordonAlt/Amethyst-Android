@@ -57,7 +57,7 @@ import net.kdt.pojavlaunch.customcontrols.ControlButtonMenuListener;
 import net.kdt.pojavlaunch.customcontrols.ControlData;
 import net.kdt.pojavlaunch.customcontrols.buttons.ControlInterface;
 import net.kdt.pojavlaunch.customcontrols.KeybindActionScanner;
-import net.kdt.pojavlaunch.customcontrols.LauncherControlBridge;
+
 import net.kdt.pojavlaunch.customcontrols.buttons.ControlDrawer;
 import net.kdt.pojavlaunch.customcontrols.buttons.ControlSubButton;
 import net.kdt.pojavlaunch.customcontrols.ControlDrawerData;
@@ -137,9 +137,8 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         String gameDirPath = Tools.getGameDirPath(minecraftProfile).getAbsolutePath();
         MCOptionUtils.load(gameDirPath);
 
-        // Start the companion-mod bridge and make sure the mod is installed.
-        LauncherControlBridge.start();
-        Tools.installLauncherControlsMod(this, new File(gameDirPath));
+        // Clean up the dead round-23 companion mod if a previous build placed it.
+        Tools.removeLauncherControlsMod(new File(gameDirPath));
 
         Intent gameServiceIntent = new Intent(this, GameService.class);
         // Start the service a bit early
