@@ -300,7 +300,11 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
                     touchControllerInputView.setSize(minecraftGLView.getWidth(), minecraftGLView.getHeight());
 
                     if (mDrawerPullButton != null) {
-                        mDrawerPullButton.setVisibility(mControlLayout.hasMenuButton() ? View.GONE : View.VISIBLE);
+                        runOnUiThread(() -> {
+                            if (mDrawerPullButton != null) {
+                                mDrawerPullButton.setVisibility(mControlLayout.hasMenuButton() ? View.GONE : View.VISIBLE);
+                            }
+                        });
                     }
 
                     runCraft(finalVersion, mVersionInfo);
@@ -349,8 +353,12 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         } catch (Throwable ignored) {
         }
         if (mDrawerPullButton != null) {
-            if (!mGameRunning) mDrawerPullButton.setVisibility(View.GONE);
-            else mDrawerPullButton.setVisibility(mControlLayout.hasMenuButton() ? View.GONE : View.VISIBLE);
+            runOnUiThread(() -> {
+                if (mDrawerPullButton != null) {
+                    if (!mGameRunning) mDrawerPullButton.setVisibility(View.GONE);
+                    else mDrawerPullButton.setVisibility(mControlLayout.hasMenuButton() ? View.GONE : View.VISIBLE);
+                }
+            });
         }
         mControlLayout.toggleControlVisible();
     }
@@ -552,7 +560,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
     boolean isInEditor;
     // True only while a game session is actually running (set when the GL surface becomes ready
     // and runCraft is invoked). Used to keep the in-game gear hidden in any non-game context.
-    private boolean mGameRunning = false;
+    private volatile boolean mGameRunning = false;
     private void openCustomControls() {
         if(ingameControlsEditorListener == null || ingameControlsEditorArrayAdapter == null) return;
 
@@ -705,8 +713,12 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
                             ? LauncherPreferences.PREF_DEFAULTCTRL_PATH
                             : Tools.CTRLMAP_PATH + "/" + minecraftProfile.controlFile);
             if (mDrawerPullButton != null) {
-                if (!mGameRunning) mDrawerPullButton.setVisibility(View.GONE);
-                else mDrawerPullButton.setVisibility(mControlLayout.hasMenuButton() ? View.GONE : View.VISIBLE);
+                runOnUiThread(() -> {
+                    if (mDrawerPullButton != null) {
+                        if (!mGameRunning) mDrawerPullButton.setVisibility(View.GONE);
+                        else mDrawerPullButton.setVisibility(mControlLayout.hasMenuButton() ? View.GONE : View.VISIBLE);
+                    }
+                });
             }
         } catch (IOException e) {
             Tools.showError(this,e);
