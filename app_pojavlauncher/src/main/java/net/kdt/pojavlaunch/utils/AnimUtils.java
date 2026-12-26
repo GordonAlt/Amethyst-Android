@@ -57,12 +57,24 @@ public final class AnimUtils {
                             .setInterpolator(decelerate())
                             .start();
                     break;
+                case MotionEvent.ACTION_MOVE: {
+                    // Magnetic nudge toward the finger.
+                    float cx = v.getWidth() / 2f;
+                    float cy = v.getHeight() / 2f;
+                    float dx = (event.getX() - cx) * 0.06f;
+                    float dy = (event.getY() - cy) * 0.06f;
+                    v.setTranslationX(dx);
+                    v.setTranslationY(dy);
+                    break;
+                }
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     v.animate().cancel();
                     v.animate()
                             .scaleX(1f)
                             .scaleY(1f)
+                            .translationX(0f)
+                            .translationY(0f)
                             .setDuration(DURATION_MEDIUM)
                             .setInterpolator(spring())
                             .start();
