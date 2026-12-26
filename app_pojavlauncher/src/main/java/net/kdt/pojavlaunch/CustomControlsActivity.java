@@ -50,17 +50,11 @@ public class CustomControlsActivity extends BaseActivity implements EditorExitab
 		mControlLayout = findViewById(R.id.customctrl_controllayout);
 		mDrawerLayout = findViewById(R.id.customctrl_drawerlayout);
 		mDrawerNavigationView = findViewById(R.id.customctrl_navigation_view);
+		View backButton = findViewById(R.id.editor_back_button);
+		if (backButton != null) backButton.setOnClickListener(v -> finish());
+		TextView titleView = findViewById(R.id.editor_title);
+		if (titleView != null) titleView.setText("Control Editor");
 		View mPullDrawerButton = findViewById(R.id.drawer_button);
-		final View controlHint = findViewById(R.id.control_hint);
-		if (controlHint != null) {
-			controlHint.postDelayed(() -> controlHint.animate().alpha(0f).setDuration(300).start(), 8000);
-			mControlLayout.setOnTouchListener((v, e) -> {
-				controlHint.animate().cancel();
-				controlHint.setAlpha(1f);
-				controlHint.postDelayed(() -> controlHint.animate().alpha(0f).setDuration(300).start(), 8000);
-				return false;
-			});
-		}
 
 		AnimUtils.applySpringPress(mPullDrawerButton);
 		mPullDrawerButton.setOnClickListener(v -> mDrawerLayout.openDrawer(mDrawerNavigationView));
