@@ -31,6 +31,93 @@ import java.util.zip.ZipFile;
 
 public class KeybindActionScanner {
 
+    private static final int[] LWJGL2_TO_GLFW = new int[223];
+    private static final int[] GLFW_TO_LWJGL2 = new int[349];
+    static {
+        for (int i = 0; i < LWJGL2_TO_GLFW.length; i++) LWJGL2_TO_GLFW[i] = 0;
+        for (int i = 0; i < GLFW_TO_LWJGL2.length; i++) GLFW_TO_LWJGL2[i] = 0;
+        // Helper lambda-like method via local class.
+        class M { void put(int lw, int gl) { if (lw >= 0 && lw < LWJGL2_TO_GLFW.length && gl >= 0 && gl < GLFW_TO_LWJGL2.length) { LWJGL2_TO_GLFW[lw] = gl; GLFW_TO_LWJGL2[gl] = lw; } } }
+        M m = new M();
+        m.put(1, LwjglGlfwKeycode.GLFW_KEY_ESCAPE);
+        for (int i = 2; i <= 11; i++) {
+            // KEY_1..KEY_0
+            int glfw;
+            if (i == 11) glfw = LwjglGlfwKeycode.GLFW_KEY_0;
+            else glfw = LwjglGlfwKeycode.GLFW_KEY_1 + (i - 2);
+            m.put(i, glfw);
+        }
+        m.put(12, LwjglGlfwKeycode.GLFW_KEY_MINUS);
+        m.put(13, LwjglGlfwKeycode.GLFW_KEY_EQUAL);
+        m.put(14, LwjglGlfwKeycode.GLFW_KEY_BACKSPACE);
+        m.put(15, LwjglGlfwKeycode.GLFW_KEY_TAB);
+        int[] qwer = {LwjglGlfwKeycode.GLFW_KEY_Q, LwjglGlfwKeycode.GLFW_KEY_W, LwjglGlfwKeycode.GLFW_KEY_E, LwjglGlfwKeycode.GLFW_KEY_R, LwjglGlfwKeycode.GLFW_KEY_T, LwjglGlfwKeycode.GLFW_KEY_Y, LwjglGlfwKeycode.GLFW_KEY_U, LwjglGlfwKeycode.GLFW_KEY_I, LwjglGlfwKeycode.GLFW_KEY_O, LwjglGlfwKeycode.GLFW_KEY_P};
+        for (int i = 0; i < 10; i++) m.put(16 + i, qwer[i]);
+        m.put(26, LwjglGlfwKeycode.GLFW_KEY_LEFT_BRACKET);
+        m.put(27, LwjglGlfwKeycode.GLFW_KEY_RIGHT_BRACKET);
+        m.put(28, LwjglGlfwKeycode.GLFW_KEY_ENTER);
+        m.put(29, LwjglGlfwKeycode.GLFW_KEY_LEFT_CONTROL);
+        int[] asdf = {LwjglGlfwKeycode.GLFW_KEY_A, LwjglGlfwKeycode.GLFW_KEY_S, LwjglGlfwKeycode.GLFW_KEY_D, LwjglGlfwKeycode.GLFW_KEY_F, LwjglGlfwKeycode.GLFW_KEY_G, LwjglGlfwKeycode.GLFW_KEY_H, LwjglGlfwKeycode.GLFW_KEY_J, LwjglGlfwKeycode.GLFW_KEY_K, LwjglGlfwKeycode.GLFW_KEY_L};
+        // LWJGL 30=A,31=S,32=D,33=F,34=G,35=H,36=J,37=K,38=L
+        int[] asdfKeys = {LwjglGlfwKeycode.GLFW_KEY_A, LwjglGlfwKeycode.GLFW_KEY_S, LwjglGlfwKeycode.GLFW_KEY_D, LwjglGlfwKeycode.GLFW_KEY_F, LwjglGlfwKeycode.GLFW_KEY_G, LwjglGlfwKeycode.GLFW_KEY_H, LwjglGlfwKeycode.GLFW_KEY_J, LwjglGlfwKeycode.GLFW_KEY_K, LwjglGlfwKeycode.GLFW_KEY_L};
+        for (int i = 0; i < 9; i++) m.put(30 + i, asdfKeys[i]);
+        m.put(39, LwjglGlfwKeycode.GLFW_KEY_SEMICOLON);
+        m.put(40, LwjglGlfwKeycode.GLFW_KEY_APOSTROPHE);
+        m.put(41, LwjglGlfwKeycode.GLFW_KEY_GRAVE_ACCENT);
+        m.put(42, LwjglGlfwKeycode.GLFW_KEY_LEFT_SHIFT);
+        m.put(43, LwjglGlfwKeycode.GLFW_KEY_BACKSLASH);
+        int[] zxcv = {LwjglGlfwKeycode.GLFW_KEY_Z, LwjglGlfwKeycode.GLFW_KEY_X, LwjglGlfwKeycode.GLFW_KEY_C, LwjglGlfwKeycode.GLFW_KEY_V, LwjglGlfwKeycode.GLFW_KEY_B, LwjglGlfwKeycode.GLFW_KEY_N, LwjglGlfwKeycode.GLFW_KEY_M};
+        for (int i = 0; i < 7; i++) m.put(44 + i, zxcv[i]);
+        m.put(51, LwjglGlfwKeycode.GLFW_KEY_COMMA);
+        m.put(52, LwjglGlfwKeycode.GLFW_KEY_PERIOD);
+        m.put(53, LwjglGlfwKeycode.GLFW_KEY_SLASH);
+        m.put(54, LwjglGlfwKeycode.GLFW_KEY_RIGHT_SHIFT);
+        m.put(55, LwjglGlfwKeycode.GLFW_KEY_KP_MULTIPLY);
+        m.put(56, LwjglGlfwKeycode.GLFW_KEY_LEFT_ALT);
+        m.put(57, LwjglGlfwKeycode.GLFW_KEY_SPACE);
+        m.put(58, LwjglGlfwKeycode.GLFW_KEY_CAPS_LOCK);
+        for (int i = 0; i < 10; i++) m.put(59 + i, LwjglGlfwKeycode.GLFW_KEY_F1 + i);
+        m.put(69, LwjglGlfwKeycode.GLFW_KEY_NUM_LOCK);
+        m.put(70, LwjglGlfwKeycode.GLFW_KEY_SCROLL_LOCK);
+        m.put(71, LwjglGlfwKeycode.GLFW_KEY_KP_7);
+        m.put(72, LwjglGlfwKeycode.GLFW_KEY_KP_8);
+        m.put(73, LwjglGlfwKeycode.GLFW_KEY_KP_9);
+        m.put(74, LwjglGlfwKeycode.GLFW_KEY_KP_SUBTRACT);
+        m.put(75, LwjglGlfwKeycode.GLFW_KEY_KP_4);
+        m.put(76, LwjglGlfwKeycode.GLFW_KEY_KP_5);
+        m.put(77, LwjglGlfwKeycode.GLFW_KEY_KP_6);
+        m.put(78, LwjglGlfwKeycode.GLFW_KEY_KP_ADD);
+        m.put(79, LwjglGlfwKeycode.GLFW_KEY_KP_1);
+        m.put(80, LwjglGlfwKeycode.GLFW_KEY_KP_2);
+        m.put(81, LwjglGlfwKeycode.GLFW_KEY_KP_3);
+        m.put(82, LwjglGlfwKeycode.GLFW_KEY_KP_0);
+        m.put(83, LwjglGlfwKeycode.GLFW_KEY_KP_DECIMAL);
+        m.put(87, LwjglGlfwKeycode.GLFW_KEY_F11);
+        m.put(88, LwjglGlfwKeycode.GLFW_KEY_F12);
+        for (int i = 0; i < 6; i++) m.put(100 + i, LwjglGlfwKeycode.GLFW_KEY_F13 + i);
+        m.put(113, LwjglGlfwKeycode.GLFW_KEY_F19);
+        m.put(141, LwjglGlfwKeycode.GLFW_KEY_KP_EQUAL);
+        m.put(156, LwjglGlfwKeycode.GLFW_KEY_KP_ENTER);
+        m.put(157, LwjglGlfwKeycode.GLFW_KEY_RIGHT_CONTROL);
+        m.put(181, LwjglGlfwKeycode.GLFW_KEY_KP_DIVIDE);
+        m.put(183, LwjglGlfwKeycode.GLFW_KEY_PRINT_SCREEN);
+        m.put(184, LwjglGlfwKeycode.GLFW_KEY_RIGHT_ALT);
+        m.put(197, LwjglGlfwKeycode.GLFW_KEY_PAUSE);
+        m.put(199, LwjglGlfwKeycode.GLFW_KEY_HOME);
+        m.put(200, LwjglGlfwKeycode.GLFW_KEY_UP);
+        m.put(201, LwjglGlfwKeycode.GLFW_KEY_PAGE_UP);
+        m.put(203, LwjglGlfwKeycode.GLFW_KEY_LEFT);
+        m.put(205, LwjglGlfwKeycode.GLFW_KEY_RIGHT);
+        m.put(207, LwjglGlfwKeycode.GLFW_KEY_END);
+        m.put(208, LwjglGlfwKeycode.GLFW_KEY_DOWN);
+        m.put(209, LwjglGlfwKeycode.GLFW_KEY_PAGE_DOWN);
+        m.put(210, LwjglGlfwKeycode.GLFW_KEY_INSERT);
+        m.put(211, LwjglGlfwKeycode.GLFW_KEY_DELETE);
+        m.put(219, LwjglGlfwKeycode.GLFW_KEY_LEFT_SUPER);
+        m.put(220, LwjglGlfwKeycode.GLFW_KEY_RIGHT_SUPER);
+        m.put(221, LwjglGlfwKeycode.GLFW_KEY_MENU);
+    }
+
     public static class Action {
         public String id;
         public String label;
@@ -274,7 +361,9 @@ public class KeybindActionScanner {
         File optFile = new File(instanceDir, "options.txt");
         Map<String, String> opts = readOptions(optFile);
         String keyName = "key_key." + actionId;
-        int code = parseOptionKeyValue(opts.get(keyName));
+        String rawValue = opts.get(keyName);
+        int code = parseOptionKeyValue(rawValue);
+        Log.i("KeybindActionScanner", "Read raw '" + rawValue + "' for " + actionId + " -> converted " + code);
         if (!isSupportedSendableKey(code)) {
             // Build the set of keys already used by other actions.
             Set<Integer> used = new TreeSet<>();
@@ -292,11 +381,20 @@ public class KeybindActionScanner {
                 }
             }
             if (chosen == -1) chosen = (candidates.length > 0) ? candidates[0] : LwjglGlfwKeycode.GLFW_KEY_F6;
-            opts.put(keyName, String.valueOf(chosen));
+            boolean numeric = optionsUseNumeric(opts);
+            String toWrite;
+            if (numeric) {
+                int lwjgl = glfwToLwjgl2(chosen);
+                toWrite = String.valueOf(lwjgl > 0 ? lwjgl : chosen);
+            } else {
+                String name = glfwToKeyName(chosen);
+                toWrite = (name == null) ? String.valueOf(chosen) : ("key.keyboard." + name.replace(' ', '.'));
+            }
+            opts.put(keyName, toWrite);
             writeOptions(optFile, opts);
             try {
                 MCOptionUtils.load(instanceDir.getAbsolutePath());
-                MCOptionUtils.set(keyName, String.valueOf(chosen));
+                MCOptionUtils.set(keyName, toWrite);
                 MCOptionUtils.save();
                 MCOptionUtils.load(instanceDir.getAbsolutePath());
             } catch (Throwable ignored) {
@@ -359,18 +457,98 @@ public class KeybindActionScanner {
         if (raw == null) return 0;
         String s = raw.trim();
         if (s.isEmpty()) return 0;
+        // Numeric values in options.txt are LWJGL 2 key codes. Convert them to GLFW.
         try {
-            return Integer.parseInt(s);
+            int lwjgl = Integer.parseInt(s);
+            if (lwjgl < 0 || lwjgl > 222) return 0;
+            return lwjgl2ToGlfw(lwjgl);
         } catch (Throwable ignored) {
         }
         String lower = s.toLowerCase();
         if (lower.startsWith("key.keyboard.") || lower.startsWith("key.mouse.")) {
             if (lower.startsWith("key.mouse.")) return -1;
-            String name = lower.substring(lower.lastIndexOf('.') + 1);
+            String name = lower.substring("key.keyboard.".length()).replace('.', ' ');
             return keyNameToGlfw(name);
         }
         // Some files store just the key name without the key.keyboard prefix.
         return keyNameToGlfw(lower);
+    }
+
+    private static int lwjgl2ToGlfw(int code) {
+        if (code < 0 || code >= LWJGL2_TO_GLFW.length) return 0;
+        return LWJGL2_TO_GLFW[code];
+    }
+
+    private static int glfwToLwjgl2(int code) {
+        if (code < 0 || code >= GLFW_TO_LWJGL2.length) return 0;
+        return GLFW_TO_LWJGL2[code];
+    }
+
+    private static String glfwToKeyName(int code) {
+        if (code >= 'A' && code <= 'Z') return String.valueOf((char) (code - 'A' + 'a'));
+        if (code >= '0' && code <= '9') return String.valueOf((char) code);
+        if (code >= LwjglGlfwKeycode.GLFW_KEY_F1 && code <= LwjglGlfwKeycode.GLFW_KEY_F24)
+            return "f" + (code - LwjglGlfwKeycode.GLFW_KEY_F1 + 1);
+        switch (code) {
+            case LwjglGlfwKeycode.GLFW_KEY_LEFT: return "left";
+            case LwjglGlfwKeycode.GLFW_KEY_RIGHT: return "right";
+            case LwjglGlfwKeycode.GLFW_KEY_UP: return "up";
+            case LwjglGlfwKeycode.GLFW_KEY_DOWN: return "down";
+            case LwjglGlfwKeycode.GLFW_KEY_TAB: return "tab";
+            case LwjglGlfwKeycode.GLFW_KEY_ENTER: return "enter";
+            case LwjglGlfwKeycode.GLFW_KEY_SPACE: return "space";
+            case LwjglGlfwKeycode.GLFW_KEY_BACKSPACE: return "backspace";
+            case LwjglGlfwKeycode.GLFW_KEY_ESCAPE: return "escape";
+            case LwjglGlfwKeycode.GLFW_KEY_LEFT_SHIFT: return "left shift";
+            case LwjglGlfwKeycode.GLFW_KEY_RIGHT_SHIFT: return "right shift";
+            case LwjglGlfwKeycode.GLFW_KEY_LEFT_CONTROL: return "left control";
+            case LwjglGlfwKeycode.GLFW_KEY_RIGHT_CONTROL: return "right control";
+            case LwjglGlfwKeycode.GLFW_KEY_LEFT_ALT: return "left alt";
+            case LwjglGlfwKeycode.GLFW_KEY_RIGHT_ALT: return "right alt";
+            case LwjglGlfwKeycode.GLFW_KEY_HOME: return "home";
+            case LwjglGlfwKeycode.GLFW_KEY_END: return "end";
+            case LwjglGlfwKeycode.GLFW_KEY_PAGE_UP: return "page up";
+            case LwjglGlfwKeycode.GLFW_KEY_PAGE_DOWN: return "page down";
+            case LwjglGlfwKeycode.GLFW_KEY_INSERT: return "insert";
+            case LwjglGlfwKeycode.GLFW_KEY_DELETE: return "delete";
+            case LwjglGlfwKeycode.GLFW_KEY_COMMA: return "comma";
+            case LwjglGlfwKeycode.GLFW_KEY_PERIOD: return "period";
+            case LwjglGlfwKeycode.GLFW_KEY_SLASH: return "slash";
+            case LwjglGlfwKeycode.GLFW_KEY_SEMICOLON: return "semicolon";
+            case LwjglGlfwKeycode.GLFW_KEY_APOSTROPHE: return "apostrophe";
+            case LwjglGlfwKeycode.GLFW_KEY_LEFT_BRACKET: return "left bracket";
+            case LwjglGlfwKeycode.GLFW_KEY_RIGHT_BRACKET: return "right bracket";
+            case LwjglGlfwKeycode.GLFW_KEY_BACKSLASH: return "backslash";
+            case LwjglGlfwKeycode.GLFW_KEY_MINUS: return "minus";
+            case LwjglGlfwKeycode.GLFW_KEY_EQUAL: return "equal";
+            case LwjglGlfwKeycode.GLFW_KEY_GRAVE_ACCENT: return "grave accent";
+            case LwjglGlfwKeycode.GLFW_KEY_LEFT_SUPER: return "left super";
+            case LwjglGlfwKeycode.GLFW_KEY_RIGHT_SUPER: return "right super";
+            case LwjglGlfwKeycode.GLFW_KEY_MENU: return "menu";
+            case LwjglGlfwKeycode.GLFW_KEY_CAPS_LOCK: return "caps lock";
+            case LwjglGlfwKeycode.GLFW_KEY_PRINT_SCREEN: return "print screen";
+            case LwjglGlfwKeycode.GLFW_KEY_PAUSE: return "pause";
+            case LwjglGlfwKeycode.GLFW_KEY_NUM_LOCK: return "num lock";
+            case LwjglGlfwKeycode.GLFW_KEY_SCROLL_LOCK: return "scroll lock";
+            case LwjglGlfwKeycode.GLFW_KEY_KP_0: return "numpad 0";
+            case LwjglGlfwKeycode.GLFW_KEY_KP_1: return "numpad 1";
+            case LwjglGlfwKeycode.GLFW_KEY_KP_2: return "numpad 2";
+            case LwjglGlfwKeycode.GLFW_KEY_KP_3: return "numpad 3";
+            case LwjglGlfwKeycode.GLFW_KEY_KP_4: return "numpad 4";
+            case LwjglGlfwKeycode.GLFW_KEY_KP_5: return "numpad 5";
+            case LwjglGlfwKeycode.GLFW_KEY_KP_6: return "numpad 6";
+            case LwjglGlfwKeycode.GLFW_KEY_KP_7: return "numpad 7";
+            case LwjglGlfwKeycode.GLFW_KEY_KP_8: return "numpad 8";
+            case LwjglGlfwKeycode.GLFW_KEY_KP_9: return "numpad 9";
+            case LwjglGlfwKeycode.GLFW_KEY_KP_DECIMAL: return "numpad decimal";
+            case LwjglGlfwKeycode.GLFW_KEY_KP_DIVIDE: return "numpad divide";
+            case LwjglGlfwKeycode.GLFW_KEY_KP_MULTIPLY: return "numpad multiply";
+            case LwjglGlfwKeycode.GLFW_KEY_KP_SUBTRACT: return "numpad subtract";
+            case LwjglGlfwKeycode.GLFW_KEY_KP_ADD: return "numpad add";
+            case LwjglGlfwKeycode.GLFW_KEY_KP_ENTER: return "numpad enter";
+            case LwjglGlfwKeycode.GLFW_KEY_KP_EQUAL: return "numpad equal";
+            default: return null;
+        }
     }
 
     private static int keyNameToGlfw(String name) {
@@ -456,6 +634,14 @@ public class KeybindActionScanner {
         } catch (Throwable ignored) {
         }
         return new File(Tools.DIR_GAME_NEW);
+    }
+
+    private static boolean optionsUseNumeric(Map<String, String> opts) {
+        if (opts == null) return true;
+        for (String v : opts.values()) {
+            if (v != null && v.trim().matches("-?\\d+")) return true;
+        }
+        return false;
     }
 
     private static void writeOptions(File f, Map<String, String> map) {
