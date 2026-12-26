@@ -270,4 +270,13 @@ public class EfficientAndroidLWJGLKeycode {
         sLwjglKeycodesReversed[LWJGLKeycode] = mTmpCount;
         mTmpCount ++;
     }
+
+    /**
+     * Whether a GLFW key can actually be delivered to the game through the SDL path
+     * used by lwjgl3ify 3.x profiles. Keys with no Android keycode mapping cannot be
+     * sent and must not be chosen as spare keys for those profiles.
+     */
+    public static boolean isSendableViaSdl(int lwjglGlfwKeycode) {
+        return getAndroidKeycode(lwjglGlfwKeycode) != KeyEvent.KEYCODE_UNKNOWN;
+    }
 }

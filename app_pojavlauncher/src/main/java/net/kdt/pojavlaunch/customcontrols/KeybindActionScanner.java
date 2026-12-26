@@ -6,6 +6,7 @@ import android.util.Log;
 
 import androidx.preference.PreferenceManager;
 
+import net.kdt.pojavlaunch.EfficientAndroidLWJGLKeycode;
 import net.kdt.pojavlaunch.LwjglGlfwKeycode;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
 import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
@@ -350,6 +351,27 @@ public class KeybindActionScanner {
         return code;
     }
 
+    public static boolean isLwjgl3ifyProfile(File instanceDir) {
+        if (instanceDir == null) return false;
+        File modsDir = new File(instanceDir, "mods");
+        File[] jars = modsDir.isDirectory() ? modsDir.listFiles(f -> f != null && f.isFile()
+                && f.getName().toLowerCase().endsWith(".jar")) : null;
+        if (jars != null) {
+            for (File jar : jars) {
+                if (jar.getName().toLowerCase().contains("lwjgl3ify")) return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean isLwjgl3ifyProfile(Context context) {
+        try {
+            return isLwjgl3ifyProfile(resolveInstanceDir(context));
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public static int resolveActionKey(String actionId, ControlData data, Context context) {
         return ensureActionBinding(actionId, data, context, false);
     }
@@ -358,14 +380,15 @@ public class KeybindActionScanner {
         if (actionId == null || actionId.trim().isEmpty()) return 0;
         File instanceDir = resolveInstanceDir(context);
         lastInstanceDir = instanceDir;
-        Log.i("KeybindActionScanner", "ensureBinding action=" + actionId + " ctx=" + (context == null ? "null" : context.getClass().getName()) + " instanceDir=" + instanceDir);
+        boolean lwjgl3ify = isLwjgl3ifyProfile(instanceDir);
+        Log.i("KeybindActionScanner", "ensureBinding action=" + actionId + " ctx=" + (context == null ? "null" : context.getClass().getName()) + " instanceDir=" + instanceDir + " profile=" + (lwjgl3ify ? "lwjgl3ify" : "plain"));
         File optFile = new File(instanceDir, "options.txt");
         Map<String, String> opts = readOptions(optFile);
         String keyName = "key_key." + actionId;
         String rawValue = opts.get(keyName);
         int code = parseOptionKeyValue(rawValue);
-        Log.i("KeybindActionScanner", "Read raw '" + rawValue + "' for action=" + actionId + " control=" + (data == null ? "?" : data.name) + " -> converted " + code);
-        if (!isSupportedSendableKey(code)) {
+        Log.i("KeybindActionScanner", "Read raw '" + rawValue + "' for action=" + actionId + " control=" + (data == null ? "?" : data.name) + " -> converted " + code + " sendable=" + isSupportedSendableKey(code, lwjgl3ify));
+        if (!isSupportedSendableKey(code, lwjgl3ify)) {
             // Build the set of keys already used by other actions.
             Set<Integer> used = new TreeSet<>();
             for (Map.Entry<String, String> e : opts.entrySet()) {
@@ -373,7 +396,7 @@ public class KeybindActionScanner {
                     used.add(parseOptionKeyValue(e.getValue()));
                 }
             }
-            int[] candidates = spareKeyCandidates();
+            int[] candidates = spareKeyCandidates(lwjgl3ify);
             int chosen = -1;
             for (int c : candidates) {
                 if (!used.contains(c)) {
@@ -424,10 +447,20 @@ public class KeybindActionScanner {
     }
 
     public static boolean isSupportedSendableKey(int code) {
-        return code > 0 && code <= LwjglGlfwKeycode.GLFW_KEY_LAST;
+        return isSupportedSendableKey(code, false);
+    }
+
+    public static boolean isSupportedSendableKey(int code, boolean lwjgl3ify) {
+        if (code <= 0 || code > LwjglGlfwKeycode.GLFW_KEY_LAST) return false;
+        if (lwjgl3ify) return EfficientAndroidLWJGLKeycode.isSendableViaSdl(code);
+        return true;
     }
 
     public static int[] spareKeyCandidates() {
+        return spareKeyCandidates(false);
+    }
+
+    public static int[] spareKeyCandidates(boolean lwjgl3ify) {
         java.util.List<Integer> list = new java.util.ArrayList<>();
         for (char c = 'A'; c <= 'Z'; c++) list.add((int) c);
         for (char c = '0'; c <= '9'; c++) list.add((int) c);
@@ -448,9 +481,16 @@ public class KeybindActionScanner {
         for (int e : extras) list.add(e);
         // De-duplicate while preserving order.
         java.util.LinkedHashSet<Integer> set = new java.util.LinkedHashSet<>(list);
+        if (lwjgl3ify) {
+            java.util.Iterator<Integer> it = set.iterator();
+            while (it.hasNext()) {
+                if (!EfficientAndroidLWJGLKeycode.isSendableViaSdl(it.next())) it.remove();
+            }
+        }
         int[] out = new int[set.size()];
         int i = 0;
         for (int v : set) out[i++] = v;
+        if (out.length == 0) return new int[]{LwjglGlfwKeycode.GLFW_KEY_F6};
         return out;
     }
 

@@ -24,6 +24,7 @@ import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.customcontrols.ControlData;
 import net.kdt.pojavlaunch.customcontrols.ControlLayout;
+import net.kdt.pojavlaunch.MinecraftGLSurface;
 import net.kdt.pojavlaunch.customcontrols.KeybindActionScanner;
 import net.kdt.pojavlaunch.customcontrols.ControlTheme;
 import net.kdt.pojavlaunch.customcontrols.handleview.EditControlSideDialog;
@@ -308,13 +309,19 @@ public class ControlButton extends TextView implements ControlInterface {
         // rebind in game still works, and an unbound action gets a spare key.
         // The resolved spare key is then sent as a normal key press, which
         // Minecraft reads as the bound keybinding and triggers the real action.
+        boolean lwjgl3ify = KeybindActionScanner.isLwjgl3ifyProfile(getContext());
         if (mProperties.keybindAction != null && !mProperties.keybindAction.trim().isEmpty()) {
             int resolved = KeybindActionScanner.resolveActionKey(mProperties.keybindAction, mProperties, getContext());
-            Log.i("KeybindAction", "Resolved action=" + mProperties.keybindAction + " control=" + mProperties.name + " -> key " + resolved + ", sending " + (isDown ? "down" : "up"));
+            Log.i("KeybindAction", "Resolved action=" + mProperties.keybindAction + " control=" + mProperties.name
+                    + " profile=" + (lwjgl3ify ? "lwjgl3ify" : "plain") + " sdlEnabled=" + MinecraftGLSurface.sdlEnabled
+                    + " -> key " + resolved + ", sending " + (isDown ? "down" : "up"));
             if (resolved > 0) {
                 mProperties.keycodes[0] = resolved;
             }
         }
+        Log.i("KeybindAction", "Press control=" + mProperties.name + " action=" + mProperties.keybindAction
+                + " profile=" + (lwjgl3ify ? "lwjgl3ify" : "plain") + " sdlEnabled=" + MinecraftGLSurface.sdlEnabled
+                + " codes=" + java.util.Arrays.toString(mProperties.keycodes) + " isDown=" + isDown);
         for(int keycode : mProperties.keycodes){
             if(keycode >= GLFW_KEY_UNKNOWN){
                 Log.i("KeybindAction", "sendKeyPress control=" + mProperties.name + " action=" + mProperties.keybindAction + " keycode=" + keycode + " isDown=" + isDown);
