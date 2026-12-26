@@ -25,6 +25,7 @@ import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.customcontrols.ControlData;
 import net.kdt.pojavlaunch.customcontrols.ControlLayout;
 import net.kdt.pojavlaunch.customcontrols.KeybindActionScanner;
+import net.kdt.pojavlaunch.customcontrols.LauncherControlBridge;
 import net.kdt.pojavlaunch.customcontrols.ControlTheme;
 import net.kdt.pojavlaunch.customcontrols.handleview.EditControlSideDialog;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
@@ -304,14 +305,12 @@ public class ControlButton extends TextView implements ControlInterface {
 
     public void sendKeyPresses(boolean isDown){
         setActivated(isDown);
-        // Keybind actions are resolved fresh from the profile's options.txt so a
-        // rebind in game still works, and an unbound action gets a spare key.
+        // Bound game actions are sent to the companion mod, which triggers the
+        // real in-game keybinding. No fake key press is sent.
         if (mProperties.keybindAction != null && !mProperties.keybindAction.trim().isEmpty()) {
-            int resolved = KeybindActionScanner.resolveActionKey(mProperties.keybindAction, mProperties, getContext());
-            Log.i("KeybindAction", "Resolved action=" + mProperties.keybindAction + " control=" + mProperties.name + " -> key " + resolved + ", sending " + (isDown ? "down" : "up"));
-            if (resolved > 0) {
-                mProperties.keycodes[0] = resolved;
-            }
+            LauncherControlBridge.sendAction(mProperties.keybindAction, isDown);
+            Log.i("KeybindAction", "Sent action=" + mProperties.keybindAction + " control=" + mProperties.name + " " + (isDown ? "down" : "up"));
+            return;
         }
         for(int keycode : mProperties.keycodes){
             if(keycode >= GLFW_KEY_UNKNOWN){

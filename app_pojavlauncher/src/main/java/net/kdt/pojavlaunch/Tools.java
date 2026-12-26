@@ -351,6 +351,29 @@ public final class Tools {
      * @param gameDir current game directory
      * @return whether TouchController is found
      */
+    /**
+     * Drop the bundled companion mod into the selected profile's mods folder so
+     * launcher buttons can trigger real in-game actions. Never overwrites an
+     * existing jar and never touches worlds.
+     */
+    public static void installLauncherControlsMod(Context context, File gameDir) {
+        if (context == null || gameDir == null) return;
+        File modsDir = new File(gameDir, "mods");
+        if (!modsDir.exists() && !modsDir.mkdirs()) return;
+        File target = new File(modsDir, "launchercontrols.jar");
+        if (target.exists()) return;
+        try (java.io.InputStream in = context.getAssets().open("mods/launchercontrols.jar");
+             java.io.FileOutputStream out = new java.io.FileOutputStream(target)) {
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+            }
+        } catch (Throwable t) {
+            android.util.Log.w("Tools", "Could not install launcher controls mod", t);
+        }
+    }
+
     public static boolean hasTouchController(File gameDir) {
         File modsDir = new File(gameDir, "mods");
         File[] mods = modsDir.listFiles(file -> file.isFile() && file.getName().endsWith(".jar"));
