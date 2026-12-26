@@ -358,12 +358,13 @@ public class KeybindActionScanner {
         if (actionId == null || actionId.trim().isEmpty()) return 0;
         File instanceDir = resolveInstanceDir(context);
         lastInstanceDir = instanceDir;
+        Log.i("KeybindActionScanner", "ensureBinding action=" + actionId + " ctx=" + (context == null ? "null" : context.getClass().getName()) + " instanceDir=" + instanceDir);
         File optFile = new File(instanceDir, "options.txt");
         Map<String, String> opts = readOptions(optFile);
         String keyName = "key_key." + actionId;
         String rawValue = opts.get(keyName);
         int code = parseOptionKeyValue(rawValue);
-        Log.i("KeybindActionScanner", "Read raw '" + rawValue + "' for " + actionId + " -> converted " + code);
+        Log.i("KeybindActionScanner", "Read raw '" + rawValue + "' for action=" + actionId + " control=" + (data == null ? "?" : data.name) + " -> converted " + code);
         if (!isSupportedSendableKey(code)) {
             // Build the set of keys already used by other actions.
             Set<Integer> used = new TreeSet<>();
@@ -400,7 +401,7 @@ public class KeybindActionScanner {
             } catch (Throwable ignored) {
             }
             code = chosen;
-            Log.i("KeybindActionScanner", "Assigned spare key " + chosen + " to action " + actionId);
+            Log.i("KeybindActionScanner", "Assigned spare key " + chosen + " to action=" + actionId + " control=" + (data == null ? "?" : data.name));
             if (showToast) {
                 try {
                     android.widget.Toast.makeText(
@@ -418,7 +419,7 @@ public class KeybindActionScanner {
                 data.keycodes[0] = code;
             }
         }
-        Log.i("KeybindAction", "Resolved action " + actionId + " -> key " + code);
+        Log.i("KeybindAction", "Resolved action=" + actionId + " control=" + (data == null ? "?" : data.name) + " -> key " + code);
         return code;
     }
 
@@ -594,12 +595,17 @@ public class KeybindActionScanner {
     }
 
     public static File resolveInstanceDir(Context context) {
+        // Unwrap themed/wrapped contexts so the active MainActivity can be detected.
+        Context baseCtx = context;
+        while (baseCtx instanceof android.content.ContextWrapper && !(baseCtx instanceof net.kdt.pojavlaunch.MainActivity)) {
+            baseCtx = ((android.content.ContextWrapper) baseCtx).getBaseContext();
+        }
         // Prefer the active in-game profile when the picker is opened over a running game.
         try {
-            if (context != null && context.getClass().getName().equals("net.kdt.pojavlaunch.MainActivity")) {
-                java.lang.reflect.Field f = context.getClass().getDeclaredField("minecraftProfile");
+            if (baseCtx != null && baseCtx.getClass().getName().equals("net.kdt.pojavlaunch.MainActivity")) {
+                java.lang.reflect.Field f = baseCtx.getClass().getDeclaredField("minecraftProfile");
                 f.setAccessible(true);
-                Object profile = f.get(context);
+                Object profile = f.get(baseCtx);
                 if (profile instanceof MinecraftProfile) {
                     File d = Tools.getGameDirPath((MinecraftProfile) profile);
                     if (d != null) return d;

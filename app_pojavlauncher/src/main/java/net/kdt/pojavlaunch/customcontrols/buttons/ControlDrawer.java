@@ -140,9 +140,13 @@ public class ControlDrawer extends ControlButton {
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if(!getControlLayoutParent().getModifiable()){
+            // Send keys through the same path a normal key button uses, so a
+            // keybind action (or any keycode) assigned to a packed button works.
+            super.onTouchEvent(event);
             switch (event.getActionMasked()){
                 case MotionEvent.ACTION_UP: // 1
                 case MotionEvent.ACTION_POINTER_UP: // 6
+                case MotionEvent.ACTION_CANCEL: // 3
                     switchButtonVisibility();
                     break;
             }

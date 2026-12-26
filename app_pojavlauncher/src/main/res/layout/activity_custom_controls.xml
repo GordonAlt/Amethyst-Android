@@ -6,151 +6,46 @@
 	android:layout_width="match_parent"
 	android:layout_height="match_parent">
 
-	<FrameLayout
+	<androidx.constraintlayout.widget.ConstraintLayout
 		android:layout_width="match_parent"
-		android:layout_height="match_parent">
+		android:layout_height="match_parent"
+		android:background="@color/background_overlay">
+
+		<net.kdt.pojavlaunch.customcontrols.handleview.DrawerPullButton
+			android:id="@+id/drawer_button"
+			android:layout_width="44dp"
+			android:layout_height="28dp"
+			android:elevation="10dp"
+			android:padding="6dp"
+			app:layout_constraintEnd_toEndOf="parent"
+			app:layout_constraintStart_toStartOf="parent"
+			app:layout_constraintTop_toTopOf="parent" />
+
+		<TextView
+			android:id="@+id/control_hint"
+			android:layout_width="0dp"
+			android:layout_height="wrap_content"
+			android:layout_marginStart="@dimen/_52sdp"
+			android:layout_marginTop="@dimen/_4sdp"
+			android:layout_marginEnd="@dimen/_8sdp"
+			android:background="@drawable/launcher_pref_card"
+			android:ellipsize="end"
+			android:maxLines="2"
+			android:paddingHorizontal="@dimen/_10sdp"
+			android:paddingVertical="@dimen/_6sdp"
+			android:text="@string/hint_control_mapping"
+			android:textColor="@color/primary_text"
+			android:textSize="@dimen/_8ssp"
+			app:layout_constraintEnd_toEndOf="parent"
+			app:layout_constraintStart_toStartOf="parent"
+			app:layout_constraintTop_toTopOf="parent" />
 
 		<net.kdt.pojavlaunch.customcontrols.ControlLayout
 			android:id="@+id/customctrl_controllayout"
 			android:layout_width="match_parent"
 			android:layout_height="match_parent" />
 
-		<LinearLayout
-			android:id="@+id/editor_top_bar"
-			android:layout_width="match_parent"
-			android:layout_height="@dimen/_44sdp"
-			android:background="@drawable/launcher_pref_card"
-			android:elevation="10dp"
-			android:gravity="center_vertical"
-			android:orientation="horizontal"
-			android:paddingHorizontal="@dimen/_12sdp">
-
-			<Button
-				android:id="@+id/editor_back_button"
-				android:layout_width="wrap_content"
-				android:layout_height="@dimen/_32sdp"
-				android:background="?attr/selectableItemBackgroundBorderless"
-				android:text="Back"
-				android:textColor="@color/primary_text"
-				android:textSize="@dimen/_10ssp" />
-
-			<TextView
-				android:id="@+id/editor_title"
-				android:layout_width="0dp"
-				android:layout_height="wrap_content"
-				android:layout_weight="1"
-				android:ellipsize="end"
-				android:maxLines="1"
-				android:paddingStart="@dimen/_8sdp"
-				android:text="Control Editor"
-				android:textColor="@color/primary_text"
-				android:textSize="@dimen/_12ssp"
-				android:textStyle="bold" />
-
-			<net.kdt.pojavlaunch.customcontrols.handleview.DrawerPullButton
-				android:id="@+id/drawer_button"
-				android:layout_width="44dp"
-				android:layout_height="28dp"
-				android:padding="6dp" />
-		</LinearLayout>
-
-		<LinearLayout
-			android:id="@+id/tab_row"
-			android:layout_width="match_parent"
-			android:layout_height="@dimen/_36sdp"
-			android:layout_marginTop="@dimen/_44sdp"
-			android:background="@color/background_overlay"
-			android:elevation="10dp"
-			android:orientation="horizontal">
-
-			<Button
-				android:id="@+id/tab_layout"
-				android:layout_width="0dp"
-				android:layout_height="match_parent"
-				android:layout_weight="1"
-				android:background="@drawable/launcher_pref_card"
-				android:text="Layout"
-				android:textColor="@color/primary_text"
-				android:textSize="@dimen/_10ssp" />
-
-			<Button
-				android:id="@+id/tab_widgets"
-				android:layout_width="0dp"
-				android:layout_height="match_parent"
-				android:layout_weight="1"
-				android:background="@drawable/launcher_pref_card"
-				android:text="Widgets"
-				android:textColor="@color/primary_text"
-				android:textSize="@dimen/_10ssp" />
-
-			<Button
-				android:id="@+id/tab_presets"
-				android:layout_width="0dp"
-				android:layout_height="match_parent"
-				android:layout_weight="1"
-				android:background="@drawable/launcher_pref_card"
-				android:text="Presets"
-				android:textColor="@color/primary_text"
-				android:textSize="@dimen/_10ssp" />
-		</LinearLayout>
-
-		<LinearLayout
-			android:id="@+id/panel_widgets"
-			android:layout_width="match_parent"
-			android:layout_height="match_parent"
-			android:layout_marginTop="@dimen/_80sdp"
-			android:background="@color/background_overlay"
-			android:elevation="5dp"
-			android:orientation="vertical"
-			android:padding="@dimen/_8sdp"
-			android:visibility="gone">
-
-			<EditText
-				android:id="@+id/widget_search"
-				android:layout_width="match_parent"
-				android:layout_height="wrap_content"
-				android:hint="Search actions"
-				android:textColor="@color/primary_text"
-				android:textColorHint="@color/secondary_text" />
-
-			<ListView
-				android:id="@+id/widget_list"
-				android:layout_width="match_parent"
-				android:layout_height="match_parent"
-				android:divider="@android:color/transparent"
-				android:dividerHeight="@dimen/_4sdp" />
-		</LinearLayout>
-
-		<LinearLayout
-			android:id="@+id/panel_presets"
-			android:layout_width="match_parent"
-			android:layout_height="match_parent"
-			android:layout_marginTop="@dimen/_80sdp"
-			android:background="@color/background_overlay"
-			android:elevation="5dp"
-			android:gravity="center"
-			android:orientation="vertical"
-			android:padding="@dimen/_16sdp"
-			android:visibility="gone">
-
-			<Button
-				android:id="@+id/preset_save_button"
-				android:layout_width="match_parent"
-				android:layout_height="@dimen/_44sdp"
-				android:layout_marginBottom="@dimen/_8sdp"
-				android:background="@drawable/launcher_pref_card"
-				android:text="Save preset"
-				android:textColor="@color/primary_text" />
-
-			<Button
-				android:id="@+id/preset_load_button"
-				android:layout_width="match_parent"
-				android:layout_height="@dimen/_44sdp"
-				android:background="@drawable/launcher_pref_card"
-				android:text="Load preset"
-				android:textColor="@color/primary_text" />
-		</LinearLayout>
-	</FrameLayout>
+	</androidx.constraintlayout.widget.ConstraintLayout>
 
 	<ListView
 		android:id="@+id/customctrl_navigation_view"
@@ -162,4 +57,5 @@
 		android:dividerHeight="@dimen/_4sdp"
 		android:fitsSystemWindows="false"
 		android:padding="@dimen/_8sdp" />
+
 </androidx.drawerlayout.widget.DrawerLayout>

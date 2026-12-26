@@ -308,13 +308,14 @@ public class ControlButton extends TextView implements ControlInterface {
         // rebind in game still works, and an unbound action gets a spare key.
         if (mProperties.keybindAction != null && !mProperties.keybindAction.trim().isEmpty()) {
             int resolved = KeybindActionScanner.resolveActionKey(mProperties.keybindAction, mProperties, getContext());
-            Log.i("KeybindAction", "Resolved action " + mProperties.keybindAction + " -> key " + resolved + ", sending " + (isDown ? "down" : "up"));
+            Log.i("KeybindAction", "Resolved action=" + mProperties.keybindAction + " control=" + mProperties.name + " -> key " + resolved + ", sending " + (isDown ? "down" : "up"));
             if (resolved > 0) {
                 mProperties.keycodes[0] = resolved;
             }
         }
         for(int keycode : mProperties.keycodes){
             if(keycode >= GLFW_KEY_UNKNOWN){
+                Log.i("KeybindAction", "sendKeyPress control=" + mProperties.name + " action=" + mProperties.keybindAction + " keycode=" + keycode + " isDown=" + isDown);
                 sendKeyPress(keycode, EfficientAndroidLWJGLKeycode.getLwjglChar(keycode), CallbackBridge.getCurrentMods(), isDown);
                 CallbackBridge.setModifiers(keycode, isDown);
             }else{

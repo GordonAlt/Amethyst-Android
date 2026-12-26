@@ -59,7 +59,6 @@ public class ControlLayout extends FrameLayout {
 	private boolean mControlVisible = false;
 
 	private EditControlSideDialog mControlDialog = null;
-	public ControlInterface currentlyEditedButton = null;
 	private ControlHandleView mHandleView;
 	private ControlButtonMenuListener mMenuListener;
 	public ActionRow mActionRow = null;
@@ -117,8 +116,7 @@ public class ControlLayout extends FrameLayout {
 	@Override
 	protected void onSizeChanged(int w, int h, int oldw, int oldh) {
 		super.onSizeChanged(w, h, oldw, oldh);
-		if (mModifiable && w > 0 && h > 0 && w >= h
-				&& w >= 100 && h >= 100
+		if (mModifiable && w > 0 && h > 0
 				&& (w != oldw || h != oldh
 					|| w != CallbackBridge.physicalWidth
 					|| h != CallbackBridge.physicalHeight)) {
@@ -389,7 +387,6 @@ public class ControlLayout extends FrameLayout {
 
 		mControlDialog.internalChanges = true;
 		mControlDialog.setCurrentlyEditedButton(button);
-		currentlyEditedButton = button;
 
 		mControlDialog.appear(button.getControlView().getX() + button.getControlView().getWidth()/2f < currentDisplayMetrics.widthPixels/2f);
 		button.loadEditValues(mControlDialog);
