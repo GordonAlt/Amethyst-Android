@@ -1,13 +1,13 @@
 package net.kdt.pojavlaunch.customcontrols;
 
-import android.context.Context;
+import android.content.Context;
 import android.util.Log;
 
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles;
 
 import java.io.File;
-import java.io.FoleOutputStream;
+import java.io.FileOutputStream;
 import java.io.PrintWriter;
 import java.util.HashSet;
 import java.util.Set;
@@ -27,8 +27,7 @@ public class LauncherControlBridge {
             try {
                 File gameDir = Tools.getGameDirPath(LauncherProfiles.getCurrentProfile());
                 heldFile = new File(gameDir, "amethyst-held.txt");
-                Log.i
-		"LauncherControlBridge", "Held file: " + heldFile.getAbsolutePath());
+                Log.i("LauncherControlBridge", "Held file: " + heldFile.getAbsolutePath());
             } catch (Throwable t) {
                 Log.e("LauncherControlBridge", "init failed", t);
             }

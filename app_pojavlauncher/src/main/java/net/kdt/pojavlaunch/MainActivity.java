@@ -289,6 +289,8 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
             final String finalVersion = version;
             minecraftGLView.setSurfaceReadyListener(() -> {
                 try {
+                    // The game session is now actually running.
+                    mGameRunning = true;
                     // Setup virtual mouse right before launching
                     if (PREF_VIRTUAL_MOUSE_START) {
                         touchpad.post(() -> touchpad.switchState());
@@ -296,6 +298,10 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
 
                     // At this time, correct size is known
                     touchControllerInputView.setSize(minecraftGLView.getWidth(), minecraftGLView.getHeight());
+
+                    if (mDrawerPullButton != null) {
+                        mDrawerPullButton.setVisibility(mControlLayout.hasMenuButton() ? View.GONE : View.VISIBLE);
+                    }
 
                     runCraft(finalVersion, mVersionInfo);
                 }catch (Throwable e){
@@ -342,7 +348,10 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
             }
         } catch (Throwable ignored) {
         }
-        if (mDrawerPullButton != null) mDrawerPullButton.setVisibility(mControlLayout.hasMenuButton() ? View.GONE : View.VISIBLE);
+        if (mDrawerPullButton != null) {
+            if (!mGameRunning) mDrawerPullButton.setVisibility(View.GONE);
+            else mDrawerPullButton.setVisibility(mControlLayout.hasMenuButton() ? View.GONE : View.VISIBLE);
+        }
         mControlLayout.toggleControlVisible();
     }
 
@@ -541,6 +550,9 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
     }
 
     boolean isInEditor;
+    // True only while a game session is actually running (set when the GL surface becomes ready
+    // and runCraft is invoked). Used to keep the in-game gear hidden in any non-game context.
+    private boolean mGameRunning = false;
     private void openCustomControls() {
         if(ingameControlsEditorListener == null || ingameControlsEditorArrayAdapter == null) return;
 
@@ -692,7 +704,10 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
                     minecraftProfile.controlFile == null
                             ? LauncherPreferences.PREF_DEFAULTCTRL_PATH
                             : Tools.CTRLMAP_PATH + "/" + minecraftProfile.controlFile);
-            if (mDrawerPullButton != null) mDrawerPullButton.setVisibility(mControlLayout.hasMenuButton() ? View.GONE : View.VISIBLE);
+            if (mDrawerPullButton != null) {
+                if (!mGameRunning) mDrawerPullButton.setVisibility(View.GONE);
+                else mDrawerPullButton.setVisibility(mControlLayout.hasMenuButton() ? View.GONE : View.VISIBLE);
+            }
         } catch (IOException e) {
             Tools.showError(this,e);
         }
