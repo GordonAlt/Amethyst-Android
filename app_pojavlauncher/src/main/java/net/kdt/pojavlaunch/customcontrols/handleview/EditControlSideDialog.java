@@ -105,6 +105,7 @@ public class EditControlSideDialog extends SideDialogView {
     @Override
     protected void onInflate() {
         bindLayout();
+        applyTheme(mDialogContent);
         buildColorSelector();
         loadAdapter();
         setupRealTimeListeners();
@@ -673,6 +674,36 @@ public class EditControlSideDialog extends SideDialogView {
         dialog.show();
     }
 
+    private void applyTheme(View view) {
+        if (view instanceof TextView && !(view instanceof EditText)) {
+            ((TextView) view).setTextColor(0xFFFFFFFF);
+        } else if (view instanceof EditText) {
+            EditText et = (EditText) view;
+            et.setTextColor(0xFFFFFFFF);
+            et.setHintTextColor(0xFFB2B2B2);
+            et.setBackgroundResource(R.drawable.launcher_pref_card);
+        } else if (view instanceof Switch) {
+            Switch sw = (Switch) view;
+            sw.setTextColor(0xFFFFFFFF);
+            sw.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFF62C13C));
+            sw.setTrackTintList(android.content.res.ColorStateList.valueOf(0xFF4D4D4D));
+        } else if (view instanceof CheckBox) {
+            CheckBox cb = (CheckBox) view;
+            cb.setTextColor(0xFFFFFFFF);
+            cb.setButtonTintList(android.content.res.ColorStateList.valueOf(0xFF62C13C));
+        } else if (view instanceof SeekBar) {
+            SeekBar sb = (SeekBar) view;
+            sb.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFF62C13C));
+            sb.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFF62C13C));
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) view;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                applyTheme(vg.getChildAt(i));
+            }
+        }
+    }
+
     private float safeParseFloat(String string) {
         float out = -1; // -1
         try {
@@ -688,42 +719,121 @@ public class EditControlSideDialog extends SideDialogView {
         android.content.Context context = mDialogContent.getContext();
         android.widget.LinearLayout container = new android.widget.LinearLayout(context);
         container.setOrientation(android.widget.LinearLayout.VERTICAL);
-        int pad = (int) Tools.dpToPx(8);
+        int pad = (int) Tools.dpToPx(10);
         container.setPadding(pad, pad, pad, pad);
 
         final android.widget.TextView statusText = new android.widget.TextView(context);
         statusText.setText("Scanning mods...");
+        statusText.setTextColor(0xFFB2B2B2);
+        statusText.setTextSize(12f);
         container.addView(statusText);
 
         final EditText search = new EditText(context);
-        search.setHint("Search actions");
-        container.addView(search);
+        search.setHint("Search actions or categories");
+        search.setTextColor(0xFFFFFFFF);
+        search.setHintTextColor(0xFFB2B2B2);
+        search.setBackgroundResource(R.drawable.launcher_pref_card);
+        int sp = (int) Tools.dpToPx(8);
+        search.setPadding(sp, sp, sp, sp);
+        container.addView(search, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
         final android.widget.ListView listView = new android.widget.ListView(context);
-        container.addView(listView);
+        listView.setDivider(null);
+        listView.setDividerHeight((int) Tools.dpToPx(4));
+        container.addView(listView, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, (int) Tools.dpToPx(440)));
 
         final java.util.List<KeybindActionScanner.Action> actions = new java.util.ArrayList<>();
-        final java.util.List<KeybindActionScanner.Action> filtered = new java.util.ArrayList<>();
-        final android.widget.ArrayAdapter<String> adapter = new android.widget.ArrayAdapter<>(context,
-                android.R.layout.simple_list_item_1);
+        final java.util.List<Object> rows = new java.util.ArrayList<>();
+
+        android.widget.BaseAdapter adapter = new android.widget.BaseAdapter() {
+            private static final int TYPE_HEADER = 0;
+            private static final int TYPE_ACTION = 1;
+
+            @Override public int getViewTypeCount() { return 2; }
+            @Override public int getItemViewType(int position) {
+                return rows.get(position) instanceof String ? TYPE_HEADER : TYPE_ACTION;
+            }
+            @Override public int getCount() { return rows.size(); }
+            @Override public Object getItem(int position) { return rows.get(position); }
+            @Override public long getItemId(int position) { return position; }
+
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                Object item = rows.get(position);
+                if (item instanceof String) {
+                    TextView tv;
+                    if (convertView == null) {
+                        tv = (TextView) android.view.LayoutInflater.from(context).inflate(R.layout.item_keybind_section, parent, false);
+                    } else {
+                        tv = (TextView) convertView;
+                    }
+                    tv.setText((String) item);
+                    return tv;
+                }
+                KeybindActionScanner.Action a = (KeybindActionScanner.Action) item;
+                View view = convertView;
+                if (view == null) {
+                    view = android.view.LayoutInflater.from(context).inflate(R.layout.item_keybind_action, parent, false);
+                }
+                TextView avatar = view.findViewById(R.id.keybind_avatar);
+                TextView label = view.findViewById(R.id.keybind_label);
+                TextView subtitle = view.findViewById(R.id.keybind_subtitle);
+                TextView bound = view.findViewById(R.id.keybind_bound);
+                label.setText(a.label == null ? a.id : a.label);
+                String sub = (a.source == null || a.source.trim().isEmpty()) ? "Mod" : a.source;
+                if (a.boundKey > 0) sub = "Bound key: " + a.boundKey;
+                subtitle.setText(sub);
+                String first = (a.label == null || a.label.isEmpty()) ? "?" : String.valueOf(Character.toUpperCase(a.label.charAt(0)));
+                avatar.setText(first);
+                bound.setText(a.boundKey > 0 ? "Bound" : "");
+                return view;
+            }
+        };
         listView.setAdapter(adapter);
+
+        final Runnable[] rebuildHolder = new Runnable[1];
+        rebuildHolder[0] = () -> {
+            String q = search.getText().toString().trim().toLowerCase();
+            rows.clear();
+            java.util.Map<String, java.util.List<KeybindActionScanner.Action>> groups = new java.util.LinkedHashMap<>();
+            for (KeybindActionScanner.Action a : actions) {
+                String label = a.label == null ? "" : a.label.toLowerCase();
+                String cat = a.category == null ? "" : a.category.toLowerCase();
+                String id = a.id == null ? "" : a.id.toLowerCase();
+                String src = a.source == null ? "" : a.source.toLowerCase();
+                if (!q.isEmpty() && !label.contains(q) && !cat.contains(q) && !id.contains(q) && !src.contains(q)) {
+                    continue;
+                }
+                String category = (a.category == null || a.category.trim().isEmpty()) ? "Other" : a.category.trim();
+                groups.computeIfAbsent(category, k -> new java.util.ArrayList<>()).add(a);
+            }
+            java.util.List<String> cats = new java.util.ArrayList<>(groups.keySet());
+            cats.sort((x, y) -> {
+                boolean xv = x.equalsIgnoreCase("Vanilla");
+                boolean yv = y.equalsIgnoreCase("Vanilla");
+                if (xv && !yv) return -1;
+                if (yv && !xv) return 1;
+                return x.compareToIgnoreCase(y);
+            });
+            for (String cat : cats) {
+                java.util.List<KeybindActionScanner.Action> list = groups.get(cat);
+                list.sort((a, b) -> {
+                    String la = a.label == null ? "" : a.label;
+                    String lb = b.label == null ? "" : b.label;
+                    return la.compareToIgnoreCase(lb);
+                });
+                rows.add(cat);
+                rows.addAll(list);
+            }
+            adapter.notifyDataSetChanged();
+        };
 
         search.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override public void afterTextChanged(android.text.Editable s) {
-                String q = s.toString().toLowerCase();
-                filtered.clear();
-                adapter.clear();
-                for (KeybindActionScanner.Action a : actions) {
-                    String line = (a.category == null ? "" : ("[" + a.category + "] ")) + a.label;
-                    if (q.isEmpty() || a.label.toLowerCase().contains(q)
-                            || (a.category != null && a.category.toLowerCase().contains(q))) {
-                        filtered.add(a);
-                        adapter.add(line);
-                    }
-                }
-                adapter.notifyDataSetChanged();
-            }
+            @Override public void afterTextChanged(android.text.Editable s) { rebuildHolder[0].run(); }
         });
 
         AlertDialog dialog = new AlertDialog.Builder(context)
@@ -733,8 +843,10 @@ public class EditControlSideDialog extends SideDialogView {
                 .create();
 
         listView.setOnItemClickListener((parent, view, position, id) -> {
-            if (position < 0 || position >= filtered.size()) return;
-            KeybindActionScanner.Action action = filtered.get(position);
+            if (position < 0 || position >= rows.size()) return;
+            Object item = rows.get(position);
+            if (!(item instanceof KeybindActionScanner.Action)) return;
+            KeybindActionScanner.Action action = (KeybindActionScanner.Action) item;
             int key = KeybindActionScanner.bindAction(action);
             if (mCurrentlyEditedButton != null) {
                 mCurrentlyEditedButton.getProperties().name = action.label;
@@ -757,14 +869,9 @@ public class EditControlSideDialog extends SideDialogView {
                 if (!dialog.isShowing()) return;
                 actions.clear();
                 actions.addAll(result);
-                filtered.clear();
-                filtered.addAll(result);
-                adapter.clear();
-                for (KeybindActionScanner.Action a : filtered) {
-                    adapter.add((a.category == null ? "" : ("[" + a.category + "] ")) + a.label);
-                }
-                adapter.notifyDataSetChanged();
+                rebuildHolder[0].run();
                 statusText.setText(result.size() + " actions from " + mods + " mods (" + jars + " jars scanned)");
+                if (result.isEmpty()) statusText.setText("No actions found");
             });
         });
     }

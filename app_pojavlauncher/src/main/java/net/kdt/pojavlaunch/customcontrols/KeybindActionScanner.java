@@ -35,6 +35,7 @@ public class KeybindActionScanner {
         public String id;
         public String label;
         public String category;
+        public String source;
         public int boundKey;
     }
 
@@ -136,6 +137,7 @@ public class KeybindActionScanner {
                             a.label = ae.getValue();
                             if (a.label == null || a.label.trim().isEmpty()) a.label = id;
                             a.category = (category == null || category.isEmpty()) ? "Mods" : category;
+                            a.source = modId;
                             byId.put(id, a);
                             contributed = true;
                         }
@@ -181,6 +183,7 @@ public class KeybindActionScanner {
                 a.id = id;
                 a.label = id;
                 a.category = "Mods";
+                a.source = "options.txt";
                 try {
                     a.boundKey = Integer.parseInt(e.getValue().trim());
                 } catch (Throwable ignored) {
@@ -232,6 +235,7 @@ public class KeybindActionScanner {
             a.id = b[0];
             a.label = b[1];
             a.category = b[2];
+            a.source = "Vanilla";
             byId.put(a.id, a);
         }
     }
