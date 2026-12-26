@@ -163,7 +163,7 @@ public class KeybindActionScanner {
             int code = 0;
             if (v != null) {
                 try {
-                    code = Integer.parseInt(v.trim());
+                    code = parseOptionKeyValue(v);
                 } catch (Throwable ignored) {
                 }
             }
@@ -185,7 +185,7 @@ public class KeybindActionScanner {
                 a.category = "Mods";
                 a.source = "options.txt";
                 try {
-                    a.boundKey = Integer.parseInt(e.getValue().trim());
+                    a.boundKey = parseOptionKeyValue(e.getValue());
                 } catch (Throwable ignored) {
                     a.boundKey = 0;
                 }
@@ -253,78 +253,166 @@ public class KeybindActionScanner {
 
     public static int bindAction(Action action) {
         if (action == null) return 0;
-        File instanceDir = lastInstanceDir;
-        if (instanceDir == null) instanceDir = resolveInstanceDir(null);
-        lastInstanceDir = instanceDir;
-        try {
-            MCOptionUtils.load(instanceDir.getAbsolutePath());
-        } catch (Throwable ignored) {
-        }
-        if (action.boundKey > 0) return action.boundKey;
+        return ensureBinding(action, null, false);
+    }
 
-        Set<Integer> used = new TreeSet<>();
-        Map<String, String> opts = readOptions(new File(instanceDir, "options.txt"));
-        for (Map.Entry<String, String> e : opts.entrySet()) {
-            if (e.getKey().startsWith("key_key.")) {
-                try {
-                    used.add(Integer.parseInt(e.getValue().trim()));
-                } catch (Throwable ignored) {
+    public static int ensureBinding(Action action, Context context, boolean showToast) {
+        if (action == null) return 0;
+        int code = ensureActionBinding(action.id, null, context, showToast);
+        action.boundKey = code;
+        return code;
+    }
+
+    public static int resolveActionKey(String actionId, ControlData data, Context context) {
+        return ensureActionBinding(actionId, data, context, false);
+    }
+
+    public static int ensureActionBinding(String actionId, ControlData data, Context context, boolean showToast) {
+        if (actionId == null || actionId.trim().isEmpty()) return 0;
+        File instanceDir = resolveInstanceDir(context);
+        lastInstanceDir = instanceDir;
+        File optFile = new File(instanceDir, "options.txt");
+        Map<String, String> opts = readOptions(optFile);
+        String keyName = "key_key." + actionId;
+        int code = parseOptionKeyValue(opts.get(keyName));
+        if (!isSupportedSendableKey(code)) {
+            // Build the set of keys already used by other actions.
+            Set<Integer> used = new TreeSet<>();
+            for (Map.Entry<String, String> e : opts.entrySet()) {
+                if (e.getKey().startsWith("key_key.")) {
+                    used.add(parseOptionKeyValue(e.getValue()));
                 }
             }
-        }
-
-        int[] candidates = new int[] {
-                LwjglGlfwKeycode.GLFW_KEY_F13, LwjglGlfwKeycode.GLFW_KEY_F14, LwjglGlfwKeycode.GLFW_KEY_F15,
-                LwjglGlfwKeycode.GLFW_KEY_F16, LwjglGlfwKeycode.GLFW_KEY_F17, LwjglGlfwKeycode.GLFW_KEY_F18,
-                LwjglGlfwKeycode.GLFW_KEY_F19, LwjglGlfwKeycode.GLFW_KEY_F20, LwjglGlfwKeycode.GLFW_KEY_F21,
-                LwjglGlfwKeycode.GLFW_KEY_F22, LwjglGlfwKeycode.GLFW_KEY_F23, LwjglGlfwKeycode.GLFW_KEY_F24
-        };
-
-        int chosen = -1;
-        for (int c : candidates) {
-            if (!used.contains(c)) {
-                chosen = c;
-                break;
-            }
-        }
-
-        String clashId = null;
-        if (chosen == -1) {
-            chosen = candidates[0];
-            for (Map.Entry<String, String> e : opts.entrySet()) {
-                if (e.getKey().startsWith("key_key.") && e.getValue().trim().equals(String.valueOf(chosen))) {
-                    clashId = e.getKey().substring("key_key.".length());
+            int[] candidates = spareKeyCandidates();
+            int chosen = -1;
+            for (int c : candidates) {
+                if (!used.contains(c)) {
+                    chosen = c;
                     break;
                 }
             }
-            if (clashId != null) {
-                int newKey = -1;
-                for (int c : candidates) {
-                    if (c == chosen) continue;
-                    if (!used.contains(c)) {
-                        newKey = c;
-                        break;
-                    }
-                }
-                if (newKey == -1) newKey = candidates[1];
+            if (chosen == -1) chosen = (candidates.length > 0) ? candidates[0] : LwjglGlfwKeycode.GLFW_KEY_F6;
+            opts.put(keyName, String.valueOf(chosen));
+            writeOptions(optFile, opts);
+            try {
+                MCOptionUtils.load(instanceDir.getAbsolutePath());
+                MCOptionUtils.set(keyName, String.valueOf(chosen));
+                MCOptionUtils.save();
+                MCOptionUtils.load(instanceDir.getAbsolutePath());
+            } catch (Throwable ignored) {
+            }
+            code = chosen;
+            Log.i("KeybindActionScanner", "Assigned spare key " + chosen + " to action " + actionId);
+            if (showToast) {
                 try {
-                    MCOptionUtils.set("key_key." + clashId, String.valueOf(newKey));
+                    android.widget.Toast.makeText(
+                            context == null ? null : context,
+                            "Binding set for " + actionId + ": key " + chosen,
+                            android.widget.Toast.LENGTH_SHORT).show();
                 } catch (Throwable ignored) {
                 }
-                opts.put("key_key." + clashId, String.valueOf(newKey));
             }
         }
+        if (data != null) {
+            if (data.keycodes == null || data.keycodes.length < 1) {
+                data.keycodes = new int[]{code, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN};
+            } else {
+                data.keycodes[0] = code;
+            }
+        }
+        Log.i("KeybindAction", "Resolved action " + actionId + " -> key " + code);
+        return code;
+    }
 
-        if (chosen == -1) chosen = candidates[0];
+    public static boolean isSupportedSendableKey(int code) {
+        return code > 0 && code <= LwjglGlfwKeycode.GLFW_KEY_LAST;
+    }
 
+    public static int[] spareKeyCandidates() {
+        java.util.List<Integer> list = new java.util.ArrayList<>();
+        for (char c = 'A'; c <= 'Z'; c++) list.add((int) c);
+        for (char c = '0'; c <= '9'; c++) list.add((int) c);
+        for (int i = 0; i < 12; i++) list.add(LwjglGlfwKeycode.GLFW_KEY_F1 + i);
+        int[] extras = new int[] {
+                LwjglGlfwKeycode.GLFW_KEY_TAB, LwjglGlfwKeycode.GLFW_KEY_ENTER, LwjglGlfwKeycode.GLFW_KEY_SPACE,
+                LwjglGlfwKeycode.GLFW_KEY_BACKSPACE, LwjglGlfwKeycode.GLFW_KEY_INSERT, LwjglGlfwKeycode.GLFW_KEY_DELETE,
+                LwjglGlfwKeycode.GLFW_KEY_HOME, LwjglGlfwKeycode.GLFW_KEY_END, LwjglGlfwKeycode.GLFW_KEY_PAGE_UP,
+                LwjglGlfwKeycode.GLFW_KEY_PAGE_DOWN, LwjglGlfwKeycode.GLFW_KEY_LEFT, LwjglGlfwKeycode.GLFW_KEY_RIGHT,
+                LwjglGlfwKeycode.GLFW_KEY_UP, LwjglGlfwKeycode.GLFW_KEY_DOWN, LwjglGlfwKeycode.GLFW_KEY_LEFT_SHIFT,
+                LwjglGlfwKeycode.GLFW_KEY_RIGHT_SHIFT, LwjglGlfwKeycode.GLFW_KEY_LEFT_CONTROL, LwjglGlfwKeycode.GLFW_KEY_RIGHT_CONTROL,
+                LwjglGlfwKeycode.GLFW_KEY_LEFT_ALT, LwjglGlfwKeycode.GLFW_KEY_RIGHT_ALT, LwjglGlfwKeycode.GLFW_KEY_COMMA,
+                LwjglGlfwKeycode.GLFW_KEY_PERIOD, LwjglGlfwKeycode.GLFW_KEY_SLASH, LwjglGlfwKeycode.GLFW_KEY_SEMICOLON,
+                LwjglGlfwKeycode.GLFW_KEY_APOSTROPHE, LwjglGlfwKeycode.GLFW_KEY_LEFT_BRACKET, LwjglGlfwKeycode.GLFW_KEY_RIGHT_BRACKET,
+                LwjglGlfwKeycode.GLFW_KEY_BACKSLASH, LwjglGlfwKeycode.GLFW_KEY_MINUS, LwjglGlfwKeycode.GLFW_KEY_EQUAL,
+                LwjglGlfwKeycode.GLFW_KEY_GRAVE_ACCENT
+        };
+        for (int e : extras) list.add(e);
+        // De-duplicate while preserving order.
+        java.util.LinkedHashSet<Integer> set = new java.util.LinkedHashSet<>(list);
+        int[] out = new int[set.size()];
+        int i = 0;
+        for (int v : set) out[i++] = v;
+        return out;
+    }
+
+    public static int parseOptionKeyValue(String raw) {
+        if (raw == null) return 0;
+        String s = raw.trim();
+        if (s.isEmpty()) return 0;
         try {
-            MCOptionUtils.set("key_key." + action.id, String.valueOf(chosen));
-            MCOptionUtils.save();
-            MCOptionUtils.load(instanceDir.getAbsolutePath());
+            return Integer.parseInt(s);
         } catch (Throwable ignored) {
         }
-        action.boundKey = chosen;
-        return chosen;
+        String lower = s.toLowerCase();
+        if (lower.startsWith("key.keyboard.") || lower.startsWith("key.mouse.")) {
+            if (lower.startsWith("key.mouse.")) return -1;
+            String name = lower.substring(lower.lastIndexOf('.') + 1);
+            return keyNameToGlfw(name);
+        }
+        // Some files store just the key name without the key.keyboard prefix.
+        return keyNameToGlfw(lower);
+    }
+
+    private static int keyNameToGlfw(String name) {
+        if (name == null) return 0;
+        name = name.trim().toLowerCase();
+        if (name.isEmpty()) return 0;
+        if (name.length() == 1) {
+            char c = name.charAt(0);
+            if (c >= 'a' && c <= 'z') return 'A' + (c - 'a');
+            if (c >= '0' && c <= '9') return '0' + (c - '0');
+        }
+        if (name.startsWith("f")) {
+            try {
+                int n = Integer.parseInt(name.substring(1));
+                if (n >= 1 && n <= 24) return LwjglGlfwKeycode.GLFW_KEY_F1 + (n - 1);
+            } catch (Throwable ignored) {
+            }
+        }
+        switch (name) {
+            case "left": case "left arrow": return LwjglGlfwKeycode.GLFW_KEY_LEFT;
+            case "right": case "right arrow": return LwjglGlfwKeycode.GLFW_KEY_RIGHT;
+            case "up": case "up arrow": return LwjglGlfwKeycode.GLFW_KEY_UP;
+            case "down": case "down arrow": return LwjglGlfwKeycode.GLFW_KEY_DOWN;
+            case "tab": return LwjglGlfwKeycode.GLFW_KEY_TAB;
+            case "enter": case "return": return LwjglGlfwKeycode.GLFW_KEY_ENTER;
+            case "space": case "spacebar": return LwjglGlfwKeycode.GLFW_KEY_SPACE;
+            case "backspace": return LwjglGlfwKeycode.GLFW_KEY_BACKSPACE;
+            case "escape": case "esc": return LwjglGlfwKeycode.GLFW_KEY_ESCAPE;
+            case "shift": case "left shift": return LwjglGlfwKeycode.GLFW_KEY_LEFT_SHIFT;
+            case "right shift": return LwjglGlfwKeycode.GLFW_KEY_RIGHT_SHIFT;
+            case "control": case "ctrl": case "left control": case "left ctrl": return LwjglGlfwKeycode.GLFW_KEY_LEFT_CONTROL;
+            case "right control": case "right ctrl": return LwjglGlfwKeycode.GLFW_KEY_RIGHT_CONTROL;
+            case "alt": case "left alt": return LwjglGlfwKeycode.GLFW_KEY_LEFT_ALT;
+            case "right alt": return LwjglGlfwKeycode.GLFW_KEY_RIGHT_ALT;
+            case "home": return LwjglGlfwKeycode.GLFW_KEY_HOME;
+            case "end": return LwjglGlfwKeycode.GLFW_KEY_END;
+            case "pageup": case "page up": return LwjglGlfwKeycode.GLFW_KEY_PAGE_UP;
+            case "pagedown": case "page down": return LwjglGlfwKeycode.GLFW_KEY_PAGE_DOWN;
+            case "insert": return LwjglGlfwKeycode.GLFW_KEY_INSERT;
+            case "delete": case "del": return LwjglGlfwKeycode.GLFW_KEY_DELETE;
+            default: return 0;
+        }
     }
 
     public static File resolveInstanceDir(Context context) {
@@ -370,6 +458,16 @@ public class KeybindActionScanner {
         return new File(Tools.DIR_GAME_NEW);
     }
 
+    private static void writeOptions(File f, Map<String, String> map) {
+        if (f == null || map == null) return;
+        try (java.io.PrintWriter pw = new java.io.PrintWriter(new java.io.OutputStreamWriter(new java.io.FileOutputStream(f), StandardCharsets.UTF_8))) {
+            for (Map.Entry<String, String> e : map.entrySet()) {
+                pw.println(e.getKey() + ":" + e.getValue());
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     private static Map<String, String> readOptions(File f) {
         Map<String, String> map = new HashMap<>();
         if (f == null || !f.isFile()) return map;
@@ -377,8 +475,13 @@ public class KeybindActionScanner {
             String line;
             while ((line = br.readLine()) != null) {
                 int colon = line.indexOf(':');
-                if (colon < 0) continue;
-                map.put(line.substring(0, colon).trim(), line.substring(colon + 1).trim());
+                int eq = line.indexOf('=');
+                int sep = -1;
+                if (colon >= 0 && eq >= 0) sep = Math.min(colon, eq);
+                else if (colon >= 0) sep = colon;
+                else if (eq >= 0) sep = eq;
+                if (sep < 0) continue;
+                map.put(line.substring(0, sep).trim(), line.substring(sep + 1).trim());
             }
         } catch (Throwable ignored) {
         }

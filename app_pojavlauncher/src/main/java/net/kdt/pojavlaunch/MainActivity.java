@@ -55,6 +55,10 @@ import com.kdt.LoggerView;
 
 import net.kdt.pojavlaunch.customcontrols.ControlButtonMenuListener;
 import net.kdt.pojavlaunch.customcontrols.ControlData;
+import net.kdt.pojavlaunch.customcontrols.buttons.ControlInterface;
+import net.kdt.pojavlaunch.customcontrols.KeybindActionScanner;
+import net.kdt.pojavlaunch.customcontrols.buttons.ControlDrawer;
+import net.kdt.pojavlaunch.customcontrols.buttons.ControlSubButton;
 import net.kdt.pojavlaunch.customcontrols.ControlDrawerData;
 import net.kdt.pojavlaunch.customcontrols.ControlJoystickData;
 import net.kdt.pojavlaunch.customcontrols.ControlLayout;
@@ -312,6 +316,24 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
             }
         } catch (Throwable th) {
             Tools.showError(this, th);
+        }
+        // Ensure keybind actions have a usable key in options.txt before the game reads it.
+        try {
+            for (ControlInterface btn : mControlLayout.getButtonChildren()) {
+                ControlData d = btn.getProperties();
+                if (d != null && d.keybindAction != null && !d.keybindAction.trim().isEmpty()) {
+                    KeybindActionScanner.ensureActionBinding(d.keybindAction, d, this, false);
+                }
+                if (btn instanceof ControlDrawer) {
+                    for (ControlSubButton sub : ((ControlDrawer) btn).buttons) {
+                        ControlData sd = sub.getProperties();
+                        if (sd != null && sd.keybindAction != null && !sd.keybindAction.trim().isEmpty()) {
+                            KeybindActionScanner.ensureActionBinding(sd.keybindAction, sd, this, false);
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
         }
         mDrawerPullButton.setVisibility(mControlLayout.hasMenuButton() ? View.GONE : View.VISIBLE);
         mControlLayout.toggleControlVisible();

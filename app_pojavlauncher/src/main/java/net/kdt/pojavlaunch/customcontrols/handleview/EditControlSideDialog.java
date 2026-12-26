@@ -847,10 +847,13 @@ public class EditControlSideDialog extends SideDialogView {
             Object item = rows.get(position);
             if (!(item instanceof KeybindActionScanner.Action)) return;
             KeybindActionScanner.Action action = (KeybindActionScanner.Action) item;
-            int key = KeybindActionScanner.bindAction(action);
+            android.content.Context ctx = mDialogContent.getContext();
+            int key = KeybindActionScanner.ensureActionBinding(action.id, mCurrentlyEditedButton == null ? null : mCurrentlyEditedButton.getProperties(), ctx, true);
             if (mCurrentlyEditedButton != null) {
                 mCurrentlyEditedButton.getProperties().name = action.label;
+                mCurrentlyEditedButton.getProperties().keybindAction = action.id;
                 mCurrentlyEditedButton.getProperties().keycodes = new int[]{key, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN};
+                action.boundKey = key;
                 if (mNameEditText != null) mNameEditText.setText(action.label);
                 mCurrentlyEditedButton.setProperties(mCurrentlyEditedButton.getProperties(), false);
                 mCurrentlyEditedButton.getControlView().invalidate();

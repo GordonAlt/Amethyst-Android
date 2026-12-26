@@ -60,6 +60,8 @@ public class ControlData {
     public String name;
     // Per-button icon chosen by the user. Empty keeps the old look.
     public String icon = "";
+    // Id of the keybind action this button drives, or null for a plain key button.
+    public String keybindAction;
     public int[] keycodes;      //Should store up to 4 keys
     public float opacity;       //Alpha value from 0 to 1;
     public int bgColor;
@@ -156,6 +158,7 @@ public class ControlData {
                 controlData.passThruEnabled
         );
         this.icon = controlData.icon == null ? "" : controlData.icon;
+        this.keybindAction = controlData.keybindAction;
     }
 
     /**
