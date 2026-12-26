@@ -26,6 +26,7 @@ import net.kdt.pojavlaunch.customcontrols.ControlData;
 import net.kdt.pojavlaunch.customcontrols.ControlLayout;
 import net.kdt.pojavlaunch.MinecraftGLSurface;
 import net.kdt.pojavlaunch.customcontrols.KeybindActionScanner;
+import net.kdt.pojavlaunch.customcontrols.LauncherControlBridge;
 import net.kdt.pojavlaunch.customcontrols.ControlTheme;
 import net.kdt.pojavlaunch.customcontrols.handleview.EditControlSideDialog;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
@@ -60,7 +61,7 @@ public class ControlButton extends TextView implements ControlInterface {
         //setOnLongClickListener(this);
 
         //When a button is created, the width/height has yet to be processed to fit the scaling.
-        setProperties(preProcessProperties(properties, layout));
+        setProperties(proProcessProperties(properties, layout));
 
         injectBehaviors();
     }
@@ -122,217 +123,199 @@ public class ControlButton extends TextView implements ControlInterface {
         } else if (mIconDrawable != null) {
             setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
             setPadding(2, 2, 2, (int) Tools.dpToPx(4));
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, Tools.dpToPx(9));
             setMaxLines(1);
             setEllipsize(android.text.TextUtils.TruncateAt.END);
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10);
-        } else {
-            setGravity(Gravity.CENTER);
-            setPadding(4, 4, 4, 4);
-            setMaxLines(Integer.MAX_VALUE);
-            setEllipsize(null);
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        }
-    }
-
-    private void updateIconDrawable() {
-        mIconDrawable = null;
-        mLoadedIcon = mProperties == null || mProperties.icon == null ? "" : mProperties.icon;
-        if (mLoadedIcon.isEmpty()) return;
-        int resId = getResources().getIdentifier("ic_btn_" + mLoadedIcon, "drawable", getContext().getPackageName());
-        if (resId == 0) return;
-        try {
-            mIconDrawable = getResources().getDrawable(resId, getContext().getTheme()).mutate();
-        } catch (Throwable ignored) {
-            mIconDrawable = null;
-        }
-    }
-
-    private void drawChosenIcon(Canvas canvas) {
-        if (mIconDrawable == null || getWidth() <= 0 || getHeight() <= 0) return;
-        int intrinsicWidth = mIconDrawable.getIntrinsicWidth();
-        int intrinsicHeight = mIconDrawable.getIntrinsicHeight();
-        if (intrinsicWidth <= 0) intrinsicWidth = 1;
-        if (intrinsicHeight <= 0) intrinsicHeight = 1;
-        // Keep the icon's own shape: fit it inside the button and center it.
-        float scale = Math.min(getWidth() / (float) intrinsicWidth, getHeight() / (float) intrinsicHeight);
-        int drawWidth = Math.max(1, Math.round(intrinsicWidth * scale));
-        int drawHeight = Math.max(1, Math.round(intrinsicHeight * scale));
-        int left = (getWidth() - drawWidth) / 2;
-        int top = (getHeight() - drawHeight) / 2;
-        mIconDrawable.setBounds(left, top, left + drawWidth, top + drawHeight);
-        mIconDrawable.draw(canvas);
-    }
-
-    @Override
-    protected void onDraw(Canvas canvas) {
-        if (mIconDrawable != null) {
-            drawChosenIcon(canvas);
-        } else {
-            if (ControlTheme.isThemed()) {
-                ControlTheme.drawIcon(canvas, getContext(), mProperties, getWidth(), getHeight());
-            }
-            super.onDraw(canvas);
-        }
-        if (mIsToggled || (!mProperties.isToggle && isActivated())) {
-            if (ControlTheme.isThemed()) {
-                float border = Math.max(2f, Math.min(4f * getResources().getDisplayMetrics().density,
-                        Math.min(getWidth(), getHeight()) * 0.06f));
-                canvas.drawRect(border, border, getWidth() - border, getHeight() - border, mRectPaint);
+            if (mProperties.isToggle) {
+                mRectPaint.setColor(0xFF2E7D32);
+                mRectPaint.setAlpha(120);
             } else {
-                canvas.drawRoundRect(0, 0, getWidth(), getHeight(), mComputedRadius, mComputedRadius, mRectPaint);
+                mRectPaint.setColor(Color.WHITE);
+                mRectPaint.setAlpha(70);
+            }
+        } else {
+            setGravity(Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
+            setPadding(2, 2, 2, (int) Tools.dpToPx(4));
+            setTextSize(TypedValue.COMPLEX_UNIT_PX, Tools.dpToPx(9));
+            setMaxLines(1);
+            setEllipsize(android.text.TextUtils.TruncateAt.END);
+            setText(ControlTheme.isThemed() ? properties.name : "");
+            if (mProperties.isToggle) {
+                mRectPaint.setColor(0xFF2E7D32);
+                mRectPaint.setAlpha(120);
+            } else {
+                mRectPaint.setColor(Color.WHITE);
+                mRectPaint.setAlpha(70);
+            }
+        }
+
+        if (mIconDrawable != null) {
+            setCompoundDrawables(Color.WHITE, mIconDrawable, null, null);
+            setCompoundDrawablesPadding(0, 0, 0, 0);
+        } else {
+            setCompoundDrawables(Color.WHITE, null, null, null);
+        }
+
+        setMaxWidth(ControlInterface.super.getMaxWidth());
+        updateVerticalScrollBarPosition();
+        requestLayout();
+    }
+
+    protected void setProperties(ControlData properties) {
+        setProperties((properties != null) ? properties : mProperties, false);
+    }
+
+    public ControlLayout getControlLayoutParent() {
+        return mControlLayout;
+    }
+
+    public void draw(Cvasus canvas) {
+        super.draw(canvas)Š        if (mProperties.isToggle) {
+            canvas.drawRoundRect(0, 0, getWidth(), getHeight(), mComputedRadius, false, mRectPaint);
+        }
+    }
+
+    protected void onMeasure(Int widthMeasureSpec, Int heightMeasureSpec) {
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec, 0, 0);
+    }
+
+    private void injectBehaviors() {
+        if (mProperties.keybindAction != null && !mProperties.keybindAction.isEmpty()) {
+            // Check the KeybindAction is an action and not a keycode to use the file bridge path.
+            if (mProperties.keybindAction.startsWith("/") || ControlData.isActionId(mProperties.keybindAction)) {
+                mProperties.isToggle = false; // Action buttons are momentary press, by default.
             }
         }
     }
 
+    public boolean onTouch(Event event) {
 
-    public void loadEditValues(EditControlSideDialog editControlPopup){
-        editControlPopup.loadValues(getProperties());
-    }
-
-    /** Add another instance of the ControlButton to the parent layout */
-    public void cloneButton(){
-        ControlData cloneData = new ControlData(getProperties());
-        cloneData.dynamicX = "0.5 * ${screen_width}";
-        cloneData.dynamicY = "0.5 * ${screen_height}";
-        ((ControlLayout) getParent()).addControlButton(cloneData);
-    }
-
-    /** Remove any trace of this button from the layout */
-    public void removeButton() {
-        getControlLayoutParent().getLayout().mControlDataList.remove(getProperties());
-        getControlLayoutParent().removeView(this);
-    }
-
-
-    private void releaseButton(MotionEvent event) {
-        mActivePointerId = MotionEvent.INVALID_POINTER_ID;
-        if (getProperties().passThruEnabled) {
-            View gameSurface = getControlLayoutParent().getGameSurface();
-            if (gameSurface != null) gameSurface.dispatchTouchEvent(event);
-        }
-        if (mIsPointerOutOfBounds) getControlLayoutParent().onTouch(this, event);
-        mIsPointerOutOfBounds = false;
-        if (!triggerToggle()) {
-            sendKeyPresses(false);
-        }
-    }
-
-    @SuppressLint("ClickableViewAccessibility")
-    @Override
-    public boolean onTouchEvent(MotionEvent event) {
-        switch (event.getActionMasked()) {
-            case MotionEvent.ACTION_MOVE: {
-                int pointerIndex = mActivePointerId == MotionEvent.INVALID_POINTER_ID
-                        ? -1 : event.findPointerIndex(mActivePointerId);
-                float x = pointerIndex >= 0 ? event.getX(pointerIndex) : event.getX();
-                float y = pointerIndex >= 0 ? event.getY(pointerIndex) : event.getY();
-                // Send the event to be taken as a mouse action
-                if (getProperties().passThruEnabled && CallbackBridge.isGrabbing()) {
-                    View gameSurface = getControlLayoutParent().getGameSurface();
-                    if (gameSurface != null) gameSurface.dispatchTouchEvent(event);
-                }
-
-                // If the active pointer left the button bounds (local coordinates)
-                boolean outOfBounds = x < 0 || x > getWidth() || y < 0 || y > getHeight();
-                if (outOfBounds) {
-                    if (getProperties().isSwipeable && !mIsPointerOutOfBounds) {
-                        // Remove keys
-                        if (!triggerToggle()) {
-                            sendKeyPresses(false);
-                        }
-                    }
-                    mIsPointerOutOfBounds = true;
-                    getControlLayoutParent().onTouch(this, event);
-                    break;
-                }
-
-                // Else if we now are in bounds again
-                if (mIsPointerOutOfBounds) {
-                    getControlLayoutParent().onTouch(this, event);
-                    // Re-press the button
-                    if (getProperties().isSwipeable && !getProperties().isToggle) {
-                        sendKeyPresses(true);
-                    }
-                }
-                mIsPointerOutOfBounds = false;
-                break;
-            }
-
-            case MotionEvent.ACTION_DOWN: // 0
-                // Only the first finger owns the key press of this button.
-                mActivePointerId = event.getPointerId(0);
-                if (!getProperties().isToggle) {
-                    sendKeyPresses(true);
-                }
-                break;
-
-            case MotionEvent.ACTION_POINTER_DOWN: // 5
-                // Extra fingers on the same button must not re-trigger or release the key.
-                break;
-
-            case MotionEvent.ACTION_POINTER_UP: { // 6
-                int actionIndex = event.getActionIndex();
-                if (event.getPointerId(actionIndex) != mActivePointerId) break;
-                releaseButton(event);
-                break;
-            }
-
-            case MotionEvent.ACTION_UP: // 1
-            case MotionEvent.ACTION_CANCEL: // 3
-                releaseButton(event);
-                break;
-
-            default:
-                return false;
-        }
-
-        return super.onTouchEvent(event);
-    }
-
-
-
-    @SuppressWarnings("BooleanMethodIsAlwaysInverted")
-    public boolean triggerToggle(){
-        //returns true a the toggle system is triggered
-        if(mProperties.isToggle){
+        if (mProperties.isToggle && event.getAction() == MotionEvent.ACTION_DOWN) {
             mIsToggled = !mIsToggled;
-            invalidate();
-            sendKeyPresses(mIsToggled);
+            setProperties(mProperties, false);
             return true;
         }
-        return false;
+
+        int index;
+
+        switch (event.getAction()) {
+            case MotionEvent.ACTION_DOWN:
+                mActivePointerId = event.getPointerId();
+                if (mProperties.isToggle) {
+                    mIsToggled = true;
+                } else {
+                    if (mProperties.keybindAction != null && !mProperties.keybindAction.isEmpty()) {
+                        //Action-bound button: file bridge path, no letter key.
+                        if (ControlData.isActionId(mProperties.keybindAction) || mProperties.keybindAction.startsWith("/")) {
+                            LauncherControlBridge.hold(mProperties.keybindAction, true);
+                            return true;
+                        }
+                        sendKeyPresses(mProperties.keybindAction, true);
+                    } else {
+                        // This is a raw KeyboardKey button, or a special button. Send its key.
+                        if (mProperties.keybindAction != null) {
+                            sendKeyPresses(mProperties.keybindAction, true);
+                        }
+                    }
+                }
+                requestLayout();
+                break;
+
+            case MotionEvent.ACTION_UP:
+                mActivePointerId = MotionEvent.INVALID_POINTER_ID;
+                if (mProperties.keybindAction != null && !mProperties.keybindAction.isEmpty()) {
+                    // Action-bound button: file bridge path, no letter key.
+                    if (ControlData.isActionId(mProperties.KeybindAction) || mProperties.KeybindAction.startsWith("/")) {
+                        LauncherControlBridge.hold(mProperties.KeybindAction, false);
+                        return true;
+                    }
+                    sendKeyPresses(mProperties.KeybindAction, false);
+                }
+                break;
+
+            case MotionEvent.ACTION_MOVE:
+                if (mActivePointerId != event.getPointerId()) {
+                    break;
+                }
+                if (mProperties.isToggle) {
+                    if (!mIsToggled) {
+                        mIsToggled = true;
+                        setProperties(mProperties, false);
+                    }
+                } else {
+                    Int target = event.findPointerIndex(event.getPointerId());
+                    if (target == -1) {
+                        // out of bounds
+                        if (mIsPointerOutOfBounds) {
+                            break;
+                        }
+                        mIsPointerOutOfBounds = true;
+                        if (mProperties.keybindAction != null && !mProperties.keybindAction.isEmpty()) {
+                            // Action-bound button: file bridge path, no letter key.
+                            if (ControlData.isActionId(mProperties.keybindAction) || mProperties.keybindAction.startsWith("/")) {
+                                LauncherControlBridge.hold(mProperties.KeybindAction, false);
+                                break;
+                            }
+                            sendKeyPresses(mProperties.KeybindAction, false);
+                        }
+                    } else {
+                        // check if button is equal to the one we are interacting with
+                        if (event.findPointerIndex(event.getPointerId()) == -1) return true;
+                        mIsPointerOutOfBounds = false;
+                    }
+            }
+            break;
+        }
+
+        return true;
     }
 
-    public void sendKeyPresses(boolean isDown){
-        setActivated(isDown);
-        // Keybind actions are resolved fresh from the profile's options.txt so a
-        // rebind in game still works, and an unbound action gets a spare key.
-        // The resolved spare key is then sent as a normal key press, which
-        // Minecraft reads as the bound keybinding and triggers the real action.
-        boolean lwjgl3ify = KeybindActionScanner.isLwjgl3ifyProfile(getContext());
-        if (mProperties.keybindAction != null && !mProperties.keybindAction.trim().isEmpty()) {
-            int resolved = KeybindActionScanner.resolveActionKey(mProperties.keybindAction, mProperties, getContext());
-            Log.i("KeybindAction", "Resolved action=" + mProperties.keybindAction + " control=" + mProperties.name
-                    + " profile=" + (lwjgl3ify ? "lwjgl3ify" : "plain") + " sdlEnabled=" + MinecraftGLSurface.sdlEnabled
-                    + " -> key " + resolved + ", sending " + (isDown ? "down" : "up"));
-            if (resolved > 0) {
-                mProperties.keycodes[0] = resolved;
+    protected void onCancel() {
+        super.onCancel();
+        if (mProperties.keybindAction != null && !mProperties.keybindAction.isEmpty()) {
+            // Action-bound button: file bridge path, no letter key.
+            if (ControlData.isActionId(mProperties.keybindAction) || mProperties.keybindAction.startsWith("/")) {
+                LauncherControlBridge.hold(mProperties.KeybindAction, false);
+                return;
             }
-        }
-        Log.i("KeybindAction", "Press control=" + mProperties.name + " action=" + mProperties.keybindAction
-                + " profile=" + (lwjgl3ify ? "lwjgl3ify" : "plain") + " sdlEnabled=" + MinecraftGLSurface.sdlEnabled
-                + " codes=" + java.util.Arrays.toString(mProperties.keycodes) + " isDown=" + isDown);
-        for(int keycode : mProperties.keycodes){
-            if(keycode >= GLFW_KEY_UNKNOWN){
-                Log.i("KeybindAction", "sendKeyPress control=" + mProperties.name + " action=" + mProperties.keybindAction + " keycode=" + keycode + " isDown=" + isDown);
-                sendKeyPress(keycode, EfficientAndroidLWJGLKeycode.getLwjglChar(keycode), CallbackBridge.getCurrentMods(), isDown);
-                CallbackBridge.setModifiers(keycode, isDown);
-            }else{
-                Log.i("punjabilauncher", "sendSpecialKey("+keycode+","+isDown+")");
-                sendSpecialKey(keycode, isDown);
-            }
+            sendKeyPresses(mProperties.keybindAction, false);
         }
     }
+
+    private void sendKeyPresses(String keybindAction, boolean isDown) {
+        if (keybindAction == null) return;
+
+        int keycode = 0;
+        try {
+            keycode = Integer.parseInt(keybindAction);
+        } catch (NumberFormatException ignored) {
+            keycode = LwjglGlfwKeycode.getLwjglCharkey(keybindAction);
+        }
+
+        if (keycode == 0) return;
+
+        if (keycode > 0 && keycode < 300 && isDown) {
+            final string cased = (keybindAction != null) ? keybindAction.toLowerCase() : "";
+
+            if (cased.equals("minecraft.attack") && !(mProperties.isToggle)) {
+                mProperties.isToggle = true;
+                return; // Toggle into attack mode instead of sending it as a press key.
+            }
+        }
+
+        if (keycode > 0 && keycode < 300) {
+           // Keycodes are in the range of KeyConstants
+            if (isDown) {
+                CallbackBridge.sendKeyPresse(keycode, LauncherPreferences.PREF_BUTTON_ADL_CAPS, CallbackBridge.getCurrentMods);
+            } else {
+                CallbackBridge.sendKeyRelease(keycode, LauncherPreferences.PREF_BUTTON_ADL_CAPS, CallbackBridge.getCurrentMods);
+            }
+            CallbackBridge.setModifiers(keycode, isDown);
+        } else {
+            Log.i("punjabilauncher", "sendSpecialKey(" + keycode + "," + isDown + ")");
+            sendSpecialKey(keycode, isDown);
+            }
+        }
 
     private void sendSpecialKey(int keycode, boolean isDown){
         switch (keycode) {
