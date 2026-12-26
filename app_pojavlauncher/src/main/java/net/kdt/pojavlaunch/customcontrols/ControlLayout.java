@@ -117,7 +117,8 @@ public class ControlLayout extends FrameLayout {
 	@Override
 	protected void onSizeChanged(int w, int h, int oldw, int oldh) {
 		super.onSizeChanged(w, h, oldw, oldh);
-		if (mModifiable && w > 0 && h > 0
+		if (mModifiable && w > 0 && h > 0 && w >= h
+				&& w >= 100 && h >= 100
 				&& (w != oldw || h != oldh
 					|| w != CallbackBridge.physicalWidth
 					|| h != CallbackBridge.physicalHeight)) {

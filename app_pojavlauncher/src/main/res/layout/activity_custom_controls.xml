@@ -6,10 +6,14 @@
 	android:layout_width="match_parent"
 	android:layout_height="match_parent">
 
-	<androidx.constraintlayout.widget.ConstraintLayout
+	<FrameLayout
 		android:layout_width="match_parent"
-		android:layout_height="match_parent"
-		android:background="@color/background_overlay">
+		android:layout_height="match_parent">
+
+		<net.kdt.pojavlaunch.customcontrols.ControlLayout
+			android:id="@+id/customctrl_controllayout"
+			android:layout_width="match_parent"
+			android:layout_height="match_parent" />
 
 		<LinearLayout
 			android:id="@+id/editor_top_bar"
@@ -19,10 +23,7 @@
 			android:elevation="10dp"
 			android:gravity="center_vertical"
 			android:orientation="horizontal"
-			android:paddingHorizontal="@dimen/_12sdp"
-			app:layout_constraintEnd_toEndOf="parent"
-			app:layout_constraintStart_toStartOf="parent"
-			app:layout_constraintTop_toTopOf="parent">
+			android:paddingHorizontal="@dimen/_12sdp">
 
 			<Button
 				android:id="@+id/editor_back_button"
@@ -57,9 +58,10 @@
 			android:id="@+id/tab_row"
 			android:layout_width="match_parent"
 			android:layout_height="@dimen/_36sdp"
+			android:layout_marginTop="@dimen/_44sdp"
 			android:background="@color/background_overlay"
-			android:orientation="horizontal"
-			app:layout_constraintTop_toBottomOf="@+id/editor_top_bar">
+			android:elevation="10dp"
+			android:orientation="horizontal">
 
 			<Button
 				android:id="@+id/tab_layout"
@@ -92,28 +94,16 @@
 				android:textSize="@dimen/_10ssp" />
 		</LinearLayout>
 
-		<FrameLayout
-			android:id="@+id/panel_layout"
-			android:layout_width="match_parent"
-			android:layout_height="0dp"
-			app:layout_constraintTop_toBottomOf="@+id/tab_row"
-			app:layout_constraintBottom_toBottomOf="parent">
-
-			<net.kdt.pojavlaunch.customcontrols.ControlLayout
-				android:id="@+id/customctrl_controllayout"
-				android:layout_width="match_parent"
-				android:layout_height="match_parent" />
-		</FrameLayout>
-
 		<LinearLayout
 			android:id="@+id/panel_widgets"
 			android:layout_width="match_parent"
-			android:layout_height="0dp"
+			android:layout_height="match_parent"
+			android:layout_marginTop="@dimen/_80sdp"
+			android:background="@color/background_overlay"
+			android:elevation="5dp"
 			android:orientation="vertical"
 			android:padding="@dimen/_8sdp"
-			android:visibility="gone"
-			app:layout_constraintTop_toBottomOf="@+id/tab_row"
-			app:layout_constraintBottom_toBottomOf="parent">
+			android:visibility="gone">
 
 			<EditText
 				android:id="@+id/widget_search"
@@ -134,13 +124,14 @@
 		<LinearLayout
 			android:id="@+id/panel_presets"
 			android:layout_width="match_parent"
-			android:layout_height="0dp"
+			android:layout_height="match_parent"
+			android:layout_marginTop="@dimen/_80sdp"
+			android:background="@color/background_overlay"
+			android:elevation="5dp"
 			android:gravity="center"
 			android:orientation="vertical"
 			android:padding="@dimen/_16sdp"
-			android:visibility="gone"
-			app:layout_constraintTop_toBottomOf="@+id/tab_row"
-			app:layout_constraintBottom_toBottomOf="parent">
+			android:visibility="gone">
 
 			<Button
 				android:id="@+id/preset_save_button"
@@ -159,8 +150,7 @@
 				android:text="Load preset"
 				android:textColor="@color/primary_text" />
 		</LinearLayout>
-
-	</androidx.constraintlayout.widget.ConstraintLayout>
+	</FrameLayout>
 
 	<ListView
 		android:id="@+id/customctrl_navigation_view"
@@ -172,5 +162,4 @@
 		android:dividerHeight="@dimen/_4sdp"
 		android:fitsSystemWindows="false"
 		android:padding="@dimen/_8sdp" />
-
 </androidx.drawerlayout.widget.DrawerLayout>

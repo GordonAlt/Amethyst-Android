@@ -117,19 +117,17 @@ public class CustomControlsActivity extends BaseActivity implements EditorExitab
 		mControlLayout.setModifiable(true);
 
 		// Tabbed editor (Round 19): Layout / Widgets / Presets.
-		final View panelLayout = findViewById(R.id.panel_layout);
 		final View panelWidgets = findViewById(R.id.panel_widgets);
 		final View panelPresets = findViewById(R.id.panel_presets);
 		Button tabLayout = findViewById(R.id.tab_layout);
 		Button tabWidgets = findViewById(R.id.tab_widgets);
 		Button tabPresets = findViewById(R.id.tab_presets);
 		View.OnClickListener tabClick = v -> {
-			if (panelLayout != null) panelLayout.setVisibility(View.GONE);
 			if (panelWidgets != null) panelWidgets.setVisibility(View.GONE);
 			if (panelPresets != null) panelPresets.setVisibility(View.GONE);
-			if (v == tabLayout && panelLayout != null) panelLayout.setVisibility(View.VISIBLE);
 			if (v == tabWidgets && panelWidgets != null) panelWidgets.setVisibility(View.VISIBLE);
 			if (v == tabPresets && panelPresets != null) panelPresets.setVisibility(View.VISIBLE);
+			if (v == tabLayout && mControlLayout != null) mControlLayout.post(() -> mControlLayout.refreshControlButtonPositions());
 		};
 		if (tabLayout != null) tabLayout.setOnClickListener(tabClick);
 		if (tabWidgets != null) tabWidgets.setOnClickListener(tabClick);
@@ -251,6 +249,7 @@ public class CustomControlsActivity extends BaseActivity implements EditorExitab
 
 		try {
 			mControlLayout.loadLayout(LauncherPreferences.PREF_DEFAULTCTRL_PATH);
+			mControlLayout.post(() -> mControlLayout.refreshControlButtonPositions());
 		}catch (IOException e) {
 			Tools.showError(this, e);
 		}
