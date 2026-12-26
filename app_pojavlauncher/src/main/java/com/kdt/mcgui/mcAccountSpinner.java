@@ -183,6 +183,13 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
 
     @Override
     public boolean performClick() {
+        android.content.Context ctx = getContext();
+        if (ctx instanceof androidx.fragment.app.FragmentActivity) {
+            net.kdt.pojavlaunch.Tools.swapFragment((androidx.fragment.app.FragmentActivity) ctx,
+                    net.kdt.pojavlaunch.fragments.AccountProfileFragment.class,
+                    net.kdt.pojavlaunch.fragments.AccountProfileFragment.TAG, null);
+            return true;
+        }
         View selected = getSelectedView();
         final View arrow = null; // arrow removed from collapsed account item
         if (arrow != null) {
