@@ -18,6 +18,9 @@ import android.view.ViewGroup;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.ImageButton;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
+import android.view.animation.AccelerateDecelerateInterpolator;
 
 import android.view.Surface;
 import android.widget.TextView;
@@ -55,6 +58,7 @@ public class MainMenuFragment extends Fragment {
     private TextureView mBackgroundVideo;
     private FrameLayout mHeroContainer;
     private MediaPlayer mMediaPlayer;
+    private ObjectAnimator mBgPan;
 
     public MainMenuFragment(){
         super(R.layout.fragment_launcher);
@@ -104,6 +108,14 @@ public class MainMenuFragment extends Fragment {
                             prepared.start();
                             mBackgroundVideo.post(() -> updateBackgroundVideoSize(prepared.getVideoWidth(), prepared.getVideoHeight()));
                             mBackgroundVideo.animate().alpha(1f).setDuration(400).start();
+                            // Surprise: gentle parallax pan on the hero background.
+                            float density = getResources().getDisplayMetrics().density;
+                            mBgPan = ObjectAnimator.ofFloat(mBackgroundVideo, "translationX", -12f * density, 12f * density);
+                            mBgPan.setDuration(9000);
+                            mBgPan.setRepeatMode(ValueAnimator.REVERSE);
+                            mBgPan.setRepeatCount(ValueAnimator.INFINITE);
+                            mBgPan.setInterpolator(new AccelerateDecelerateInterpolator());
+                            mBgPan.start();
                         });
                         player.prepareAsync();
                         mMediaPlayer = player;
@@ -284,6 +296,7 @@ public class MainMenuFragment extends Fragment {
             }
             mMediaPlayer = null;
         }
+        if (mBgPan != null) { mBgPan.cancel(); mBgPan = null; }
         mBackgroundVideo = null;
         mHeroContainer = null;
         mVersionSpinner = null;

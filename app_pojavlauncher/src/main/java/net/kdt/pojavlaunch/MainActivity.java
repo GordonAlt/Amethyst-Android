@@ -54,6 +54,7 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import com.kdt.LoggerView;
 
 import net.kdt.pojavlaunch.customcontrols.ControlButtonMenuListener;
+import net.kdt.pojavlaunch.customcontrols.IngameMenuAdapter;
 import net.kdt.pojavlaunch.customcontrols.ControlData;
 import net.kdt.pojavlaunch.customcontrols.buttons.ControlInterface;
 import net.kdt.pojavlaunch.customcontrols.KeybindActionScanner;
@@ -270,8 +271,17 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
 
 
             // Menu
-            gameActionArrayAdapter = new ArrayAdapter<>(this,
-                    android.R.layout.simple_list_item_1, getResources().getStringArray(R.array.menu_ingame));
+            int[] ingameMenuIcons = new int[]{
+                    R.drawable.ic_menu_delete_forever,
+                    R.drawable.ic_file,
+                    R.drawable.ic_ctrl_chat,
+                    R.drawable.ic_sharp_settings_24,
+                    R.drawable.ic_menu_custom_controls
+            };
+            gameActionArrayAdapter = new IngameMenuAdapter(this,
+                    R.layout.item_ingame_menu,
+                    getResources().getStringArray(R.array.menu_ingame),
+                    ingameMenuIcons);
             gameActionClickListener = (parent, view, position, id) -> {
                 switch(position) {
                     case 0: dialogForceClose(MainActivity.this); break;
