@@ -228,7 +228,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         bindValues();
         mControlLayout.setMenuListener(this);
 
-        mDrawerPullButton.setOnClickListener(v -> onClickedMenu());
+        if (mDrawerPullButton != null) mDrawerPullButton.setOnClickListener(v -> onClickedMenu());
         drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
 
         try {
@@ -339,7 +339,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
             }
         } catch (Throwable ignored) {
         }
-        mDrawerPullButton.setVisibility(mControlLayout.hasMenuButton() ? View.GONE : View.VISIBLE);
+        if (mDrawerPullButton != null) mDrawerPullButton.setVisibility(mControlLayout.hasMenuButton() ? View.GONE : View.VISIBLE);
         mControlLayout.toggleControlVisible();
     }
 
@@ -544,7 +544,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         mControlLayout.setModifiable(true);
         navDrawer.setAdapter(ingameControlsEditorArrayAdapter);
         navDrawer.setOnItemClickListener(ingameControlsEditorListener);
-        mDrawerPullButton.setVisibility(View.VISIBLE);
+        if (mDrawerPullButton != null) mDrawerPullButton.setVisibility(View.VISIBLE);
         isInEditor = true;
     }
 
@@ -689,7 +689,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
                     minecraftProfile.controlFile == null
                             ? LauncherPreferences.PREF_DEFAULTCTRL_PATH
                             : Tools.CTRLMAP_PATH + "/" + minecraftProfile.controlFile);
-            mDrawerPullButton.setVisibility(mControlLayout.hasMenuButton() ? View.GONE : View.VISIBLE);
+            if (mDrawerPullButton != null) mDrawerPullButton.setVisibility(mControlLayout.hasMenuButton() ? View.GONE : View.VISIBLE);
         } catch (IOException e) {
             Tools.showError(this,e);
         }
