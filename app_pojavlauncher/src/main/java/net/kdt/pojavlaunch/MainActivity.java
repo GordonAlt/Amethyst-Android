@@ -57,6 +57,7 @@ import net.kdt.pojavlaunch.customcontrols.ControlButtonMenuListener;
 import net.kdt.pojavlaunch.customcontrols.ControlData;
 import net.kdt.pojavlaunch.customcontrols.buttons.ControlInterface;
 import net.kdt.pojavlaunch.customcontrols.KeybindActionScanner;
+import net.kdt.pojavlaunch.customcontrols.LauncherControlBridge;
 
 import net.kdt.pojavlaunch.customcontrols.buttons.ControlDrawer;
 import net.kdt.pojavlaunch.customcontrols.buttons.ControlSubButton;
@@ -137,8 +138,10 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         String gameDirPath = Tools.getGameDirPath(minecraftProfile).getAbsolutePath();
         MCOptionUtils.load(gameDirPath);
 
-        // Clean up the dead round-23 companion mod if a previous build placed it.
-        Tools.removeLauncherControlsMod(new File(gameDirPath));
+        // Install the companion mod (file bridge) into the profile's mods folder.
+        Tools.installLauncherControlsMod(this, new File(gameDirPath));
+        LauncherControlBridge.setHeldFile(new File(gameDirPath, "amethyst-held.txt"));
+        LauncherControlBridge.init(this);
 
         Intent gameServiceIntent = new Intent(this, GameService.class);
         // Start the service a bit early

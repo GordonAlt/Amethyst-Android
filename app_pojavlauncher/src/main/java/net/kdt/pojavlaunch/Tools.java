@@ -352,19 +352,34 @@ public final class Tools {
      * @return whether TouchController is found
      */
     /**
-     * Remove the dead round-23 companion mod jar from the selected profile's
-     * mods folder. Only deletes launchercontrols.jar; never touches worlds or
-     * other mods.
+     * Install the companion mod jar (launchercontrols.jar) into the selected
+     * profile's mods folder. Copies it from the APK assets only when it is
+     * missing or its size differs (i.e. the bundled version changed). Never
+     * touches worlds or other mods.
      */
-    public static void removeLauncherControlsMod(File gameDir) {
+    public static void installLauncherControlsMod(android.content.Context ctx, File gameDir) {
         if (gameDir == null) return;
-        File target = new File(new File(gameDir, "mods"), "launchercontrols.jar");
-        if (target.exists()) {
-            try {
-                target.delete();
-            } catch (Throwable t) {
-                android.util.Log.w("Tools", "Could not remove launcher controls mod", t);
+        File modsDir = new File(gameDir, "mods");
+        if (!modsDir.exists()) modsDir.mkdirs();
+        File target = new File(modsDir, "launchercontrols.jar");
+        try {
+            byte[] bundled;
+            try (java.io.InputStream is = ctx.getAssets().open("mods/launchercontrols.jar")) {
+                java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n;
+                while ((n = is.read(buf)) >= 0) baos.write(buf, 0, n);
+                bundled = baos.toByteArray();
             }
+            boolean needCopy = !target.exists() || target.length() != bundled.length;
+            if (needCopy) {
+                try (java.io.FileOutputStream fos = new java.io.FileOutputStream(target)) {
+                    fos.write(bundled);
+                }
+                android.util.Log.i("Tools", "Installed launchercontrols.jar (" + bundled.length + " bytes)");
+            }
+        } catch (Throwable t) {
+            android.util.Log.w("Tools", "Could not install launcher controls mod", t);
         }
     }
 
@@ -523,6 +538,11 @@ public final class Tools {
         // imgui-java set library name to use. This because Axiom uses a fork with different library naming
         // logic that doesn't seem to appear in the main repository. I'm not gonna work with that.
         javaArgList.add("-Dimgui.library.name=imgui-java");
+        // Tell the companion mod where the launcher writes held action ids.
+        try {
+            javaArgList.add("-Damethyst.held.file=" + new File(gamedir, "amethyst-held.txt").getAbsolutePath());
+        } catch (Throwable ignored) {
+        }
         // We use an abomination to support all DH versions with a single library.
         javaArgList.add("-DZstdNativePath="+Tools.NATIVE_LIB_DIR+"/libzstd-jni-1.5.7-6-dhcompat.so");
         // We only ever reach this point when user has already used the force run switch

@@ -719,4 +719,51 @@ public class KeybindActionScanner {
         }
         return map;
     }
+
+    public static void showDebugDialog(Context context) {
+        try {
+            File instanceDir = resolveInstanceDir(context);
+            File f = new File(instanceDir, "keybind-debug.log");
+            StringBuilder sb = new StringBuilder();
+            if (f.exists()) {
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) {
+                    String line;
+                    while ((line = br.readLine()) != null) sb.append(line).append('\n');
+                }
+            } else {
+                sb.append("(no debug log yet)");
+            }
+            final String text = sb.toString();
+            android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(context);
+            b.setTitle("Keybind debug log");
+            android.widget.ScrollView sv = new android.widget.ScrollView(context);
+            android.widget.TextView tv = new android.widget.TextView(context);
+            tv.setText(text);
+            tv.setTextIsSelectable(true);
+            sv.addView(tv);
+            b.setView(sv);
+            b.setPositiveButton("Copy", (d, w) -> {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+                if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("keybind-debug", text));
+            });
+            b.setNegativeButton(android.R.string.ok, null);
+            b.show();
+        } catch (Throwable t) {
+            android.util.Log.w("KeybindActionScanner", "showDebugDialog failed", t);
+        }
+    }
+
+    public static void appendDebug(Context context, String line) {
+        try {
+            File instanceDir = resolveInstanceDir(context);
+            File f = new File(instanceDir, "keybind-debug.log");
+            java.io.FileWriter fw = new java.io.FileWriter(f, true);
+            fw.write(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new java.util.Date()));
+            fw.write(" ");
+            fw.write(line == null ? "" : line);
+            fw.write("\n");
+            fw.close();
+        } catch (Throwable ignored) {
+        }
+    }
 }

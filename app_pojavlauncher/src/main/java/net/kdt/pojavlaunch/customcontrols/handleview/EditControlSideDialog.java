@@ -39,6 +39,7 @@ import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.colorselector.ColorSelector;
 import net.kdt.pojavlaunch.customcontrols.ControlData;
 import net.kdt.pojavlaunch.customcontrols.KeybindActionScanner;
+import net.kdt.pojavlaunch.utils.MCOptionUtils;
 import net.kdt.pojavlaunch.customcontrols.ControlDrawerData;
 import net.kdt.pojavlaunch.customcontrols.ControlJoystickData;
 import net.kdt.pojavlaunch.customcontrols.buttons.ControlDrawer;
@@ -168,6 +169,26 @@ public class EditControlSideDialog extends SideDialogView {
 
     /* LOADING VALUES */
 
+    private void updateKeybindActionButton(String label, String actionId, int boundKey) {
+        if (mKeybindActionButton == null) return;
+        android.view.ViewGroup vg = (mKeybindActionButton instanceof android.view.ViewGroup) ? (android.view.ViewGroup) mKeybindActionButton : null;
+        if (vg == null) return;
+        // Find the inner TextView of the button row and update its label.
+        for (int i = 0; i < vg.getChildCount(); i++) {
+            android.view.View c = vg.getChildAt(i);
+            if (c instanceof android.widget.TextView) {
+                String text = (label == null || label.trim().isEmpty()) ? "Pick keybind action" : label;
+                if (actionId != null && !actionId.trim().isEmpty()) {
+                    text = text + " (" + actionId + ")";
+                }
+                if (boundKey > 0) {
+                    text = text + "  Bound key: " + boundKey;
+                }
+                ((android.widget.TextView) c).setText(text);
+            }
+        }
+    }
+
     /**
      * Load values for basic control data
      */
@@ -210,6 +231,11 @@ public class EditControlSideDialog extends SideDialogView {
             } else {
                 mKeycodeSpinners[i].setSelection(EfficientAndroidLWJGLKeycode.getIndexByValue(data.keycodes[i]) + mSpecialArray.size());
             }
+        }
+        if (data.keybindAction != null && !data.keybindAction.trim().isEmpty()) {
+            updateKeybindActionButton(data.name, data.keybindAction, 0);
+        } else {
+            updateKeybindActionButton("Pick keybind action", null, 0);
         }
     }
 
@@ -349,6 +375,8 @@ public class EditControlSideDialog extends SideDialogView {
         if (mIconPickerButton != null) mIconPickerButton.setOnClickListener(v -> showIconPicker());
         mKeybindActionButton = mDialogContent.findViewById(R.id.editKeybindAction_button);
         if (mKeybindActionButton != null) mKeybindActionButton.setOnClickListener(v -> showKeybindActionPicker());
+        android.view.View debugBtn = mDialogContent.findViewById(R.id.editKeybindDebug_button);
+        if (debugBtn != null) debugBtn.setOnClickListener(v -> KeybindActionScanner.showDebugDialog(mDialogContent.getContext()));
 
         //Decorative stuff
         mMappingTextView = mDialogContent.findViewById(R.id.editMapping_textView);
@@ -852,9 +880,10 @@ public class EditControlSideDialog extends SideDialogView {
             if (mCurrentlyEditedButton != null) {
                 mCurrentlyEditedButton.getProperties().name = action.label;
                 mCurrentlyEditedButton.getProperties().keybindAction = action.id;
-                mCurrentlyEditedButton.getProperties().keycodes = new int[]{key, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN};
+                mCurrentlyEditedButton.getProperties().keycodes = new int[]{LwjglGlfwKeycode.GLFW_KEY_UNKNOWN, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN, LwjglGlfwKeycode.GLFW_KEY_UNKNOWN};
                 action.boundKey = key;
                 if (mNameEditText != null) mNameEditText.setText(action.label);
+                updateKeybindActionButton(action.label, action.id, key);
                 mCurrentlyEditedButton.setProperties(mCurrentlyEditedButton.getProperties(), false);
                 mCurrentlyEditedButton.getControlView().invalidate();
             }
