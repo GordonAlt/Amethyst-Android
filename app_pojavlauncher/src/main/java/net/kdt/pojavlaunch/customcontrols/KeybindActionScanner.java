@@ -757,6 +757,7 @@ public class KeybindActionScanner {
         try {
             File instanceDir = resolveInstanceDir(context);
             File f = new File(instanceDir, "keybind-debug.log");
+            android.util.Log.i("KeybindActionScanner", "appendDebug file=" + f.getAbsolutePath() + " line=" + line);
             java.io.FileWriter fw = new java.io.FileWriter(f, true);
             fw.write(new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new java.util.Date()));
             fw.write(" ");

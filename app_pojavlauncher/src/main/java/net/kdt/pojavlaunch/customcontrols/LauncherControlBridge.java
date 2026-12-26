@@ -27,16 +27,19 @@ public class LauncherControlBridge {
             try {
                 File gameDir = Tools.getGameDirPath(LauncherProfiles.getCurrentProfile());
                 heldFile = new File(gameDir, "amethyst-held.txt");
-                Log.i("LauncherControlBridge", "Held file: " + heldFile.getAbsolutePath());
+                Log.i("LauncherControlBridge", "Held file (init): " + heldFile.getAbsolutePath());
             } catch (Throwable t) {
                 Log.e("LauncherControlBridge", "init failed", t);
             }
+        } else {
+            Log.i("LauncherControlBridge", "Held file (preset): " + heldFile.getAbsolutePath());
         }
     }
 
     public static void hold(String actionId, boolean down) {
         if (actionId == null || actionId.trim().isEmpty()) return;
         actionId = actionId.trim();
+        Log.i("LauncherControlBridge", "hold action=" + actionId + " down=" + down + " file=" + heldFile);
         synchronized (LOCK) {
             if (down) held.add(actionId);
             else held.remove(actionId);
@@ -54,8 +57,9 @@ public class LauncherControlBridge {
                 pw.println(id);
             }
             pw.flush();
+            Log.i("LauncherControlBridge", "flushed " + held.size() + " ids to " + f.getAbsolutePath());
         } catch (Throwable t) {
-            Log.e("LauncherControlBridge", "flush failed", t);
+            Log.e("LauncherControlBridge", "flush failed (" + f.getAbsolutePath() + ")", t);
         } finally {
             if (pw != null) try { pw.close(); } catch (Throwable ignored) {}
         }

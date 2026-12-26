@@ -4,8 +4,6 @@
     android:layout_height="wrap_content"
     android:layout_marginBottom="6dp"
     android:background="@drawable/launcher_pref_card"
-    android:clickable="true"
-    android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
     android:gravity="center_vertical"
     android:orientation="horizontal"

@@ -16,19 +16,17 @@ public class DrawerPullButton extends View {
     public DrawerPullButton(Context context) {super(context); init();}
     public DrawerPullButton(Context context, @Nullable AttributeSet attrs) {super(context, attrs); init();}
 
-    private final Paint mBackgroundPaint = new Paint();
     private VectorDrawableCompat mDrawable;
 
     private void init(){
         mDrawable = VectorDrawableCompat.create(getContext().getResources(), R.drawable.ic_sharp_settings_24, null);
-        setAlpha(0.33f);
-        mBackgroundPaint.setColor(Color.BLACK);
+        setAlpha(0.5f);
+        setBackgroundColor(android.graphics.Color.TRANSPARENT);
     }
 
     @Override
     protected void onDraw(Canvas canvas) {
-        canvas.drawArc(getPaddingLeft(),-getHeight() + getPaddingBottom(),getWidth() - getPaddingRight(), getHeight() - getPaddingBottom(), 0, 180, true, mBackgroundPaint);
-
+        if (mDrawable == null) return;
         mDrawable.setBounds(getPaddingLeft()/2, getPaddingTop()/2, getHeight() - getPaddingRight()/2, getHeight() - getPaddingBottom()/2);
         canvas.save();
         canvas.translate((getWidth()-getHeight())/2f, -getPaddingBottom()/2f);

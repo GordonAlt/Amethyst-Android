@@ -533,30 +533,6 @@
         android:paddingHorizontal="@dimen/_12sdp"
         app:layout_constraintTop_toBottomOf="@+id/editKeybindAction_button">
 
-    <LinearLayout
-        android:id="@+id/editKeybindDebug_button"
-        android:layout_width="match_parent"
-        android:layout_height="@dimen/_44sdp"
-        android:layout_marginTop="@dimen/_8sdp"
-        android:background="@drawable/launcher_pref_card"
-        android:clickable="true"
-        android:focusable="true"
-        android:foreground="?attr/selectableItemBackground"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="@dimen/_12sdp"
-        app:layout_constraintTop_toBottomOf="@+id/editKeybindAction_button">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="View keybind debug log"
-            android:textColor="@color/primary_text"
-            android:textSize="@dimen/_12ssp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -580,6 +556,30 @@
             android:contentDescription="@null"
             android:src="@drawable/ic_chevron_right"
             android:tint="@color/secondary_text" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/editKeybindDebug_button"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/_44sdp"
+        android:layout_marginTop="@dimen/_8sdp"
+        android:background="@drawable/launcher_pref_card"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="?attr/selectableItemBackground"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="@dimen/_12sdp"
+        app:layout_constraintTop_toBottomOf="@+id/editIcon_button">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="View keybind debug log"
+            android:textColor="@color/primary_text"
+            android:textSize="@dimen/_12ssp"
+            android:textStyle="bold" />
     </LinearLayout>
 
 
