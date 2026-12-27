@@ -1,6 +1,7 @@
 package net.kdt.pojavlaunch.fragments;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -56,6 +57,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
     private CurseforgeApi mCurseforgeApi;
     private ModpackApi mModpackApi;
     private boolean mUseCurseForge = false;
+    private String mSavedSearchQuery = "";
 
     private final SearchFilters mSearchFilters;
 
@@ -80,6 +82,9 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         String curseforgeKey = context.getString(R.string.curseforge_api_key);
         mModrinthApi = new ModrinthApi();
         mCurseforgeApi = new CurseforgeApi(curseforgeKey);
+        SharedPreferences prefs = context.getSharedPreferences("amethyst_pack_browser", Context.MODE_PRIVATE);
+        mUseCurseForge = prefs.getBoolean("use_curseforge", false);
+        mSavedSearchQuery = prefs.getString("last_query", "");
     }
 
     @Override
@@ -135,6 +140,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
                     mModItemAdapter.setModpackApi(mModpackApi);
                     mModItemAdapter.clearCurrentResult();
                     updateSourceButtons();
+                    saveBrowserState();
                     searchMods(mSearchEditText.getText().toString());
                 }
             });
@@ -147,12 +153,18 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
                     mModItemAdapter.setModpackApi(mModpackApi);
                     mModItemAdapter.clearCurrentResult();
                     updateSourceButtons();
+                    saveBrowserState();
                     searchMods(mSearchEditText.getText().toString());
                 }
             });
         }
 
-        searchMods(null);
+        if (mSavedSearchQuery != null && !mSavedSearchQuery.trim().isEmpty()) {
+            mSearchEditText.setText(mSavedSearchQuery);
+            searchMods(mSavedSearchQuery);
+        } else {
+            searchMods(null);
+        }
     }
 
     @Override
@@ -164,12 +176,14 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
 
     @Override
     public void onSearchFinished() {
+        if (!isAdded() || getView() == null) return;
         mSearchProgressBar.setVisibility(View.GONE);
         mStatusTextView.setVisibility(View.GONE);
     }
 
     @Override
     public void onSearchError(int error) {
+        if (!isAdded() || getView() == null) return;
         mSearchProgressBar.setVisibility(View.GONE);
         mStatusTextView.setVisibility(View.VISIBLE);
         switch (error) {
@@ -199,7 +213,17 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
     private void searchMods(String name) {
         mSearchProgressBar.setVisibility(View.VISIBLE);
         mSearchFilters.name = name == null ? "" : name;
+        saveBrowserState();
         mModItemAdapter.performSearchQuery(mSearchFilters);
+    }
+
+    private void saveBrowserState() {
+        if (!isAdded()) return;
+        SharedPreferences prefs = requireContext().getSharedPreferences("amethyst_pack_browser", Context.MODE_PRIVATE);
+        prefs.edit()
+                .putBoolean("use_curseforge", mUseCurseForge)
+                .putString("last_query", mSearchFilters.name == null ? "" : mSearchFilters.name)
+                .apply();
     }
 
     private void displayFilterDialog() {

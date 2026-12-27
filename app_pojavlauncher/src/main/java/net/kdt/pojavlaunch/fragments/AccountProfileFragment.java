@@ -57,6 +57,7 @@ public class AccountProfileFragment extends Fragment {
     private TextView mStatus;
     private Button mChangeSkin;
     private Button mChangeCape;
+    private Button mCopyName;
     private Spinner mSwitch;
     private MinecraftAccount mAccount;
     private boolean mSwitching;
@@ -88,9 +89,11 @@ public class AccountProfileFragment extends Fragment {
         mStatus = view.findViewById(R.id.account_status);
         mChangeSkin = view.findViewById(R.id.account_change_skin);
         mChangeCape = view.findViewById(R.id.account_change_cape);
+        mCopyName = view.findViewById(R.id.account_copy_name);
         mSwitch = view.findViewById(R.id.account_switch);
         mChangeSkin.setOnClickListener(v -> showSkinOptions());
         mChangeCape.setOnClickListener(v -> changeCape());
+        if (mCopyName != null) mCopyName.setOnClickListener(v -> copyAccountName());
         setupAccountSwitcher();
         requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), new OnBackPressedCallback(true) {
             @Override
@@ -576,4 +579,25 @@ public class AccountProfileFragment extends Fragment {
             runOnUi(() -> mStatus.setText("Cape change failed"));
         }
     }
+    private void copyAccountName() {
+        if (!isAlive() || mAccount == null) return;
+        try {
+            String name = mAccount.username == null ? "" : mAccount.username;
+            if (name.trim().isEmpty()) {
+                runOnUi(() -> mStatus.setText("No name to copy"));
+                return;
+            }
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) requireContext().getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(android.content.ClipData.newPlainText("account", name));
+                runOnUi(() -> mStatus.setText("Name copied"));
+            } else {
+                runOnUi(() -> mStatus.setText("Copy failed"));
+            }
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to copy account name", t);
+            runOnUi(() -> mStatus.setText("Copy failed"));
+        }
+    }
+
 }

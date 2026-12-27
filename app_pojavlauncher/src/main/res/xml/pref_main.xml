@@ -91,5 +91,11 @@
             android:key="microphone_permission_request"
             android:icon="@drawable/ic_setting_microphone"
             />
+
+        <Preference
+            android:key="about"
+            android:title="About"
+            android:summary="Version and build information"
+            android:icon="@drawable/ic_setting_misc" />
     </PreferenceCategory>
 </PreferenceScreen>

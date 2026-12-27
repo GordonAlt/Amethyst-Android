@@ -39,6 +39,7 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
     public void onCreatePreferences(Bundle b, String str) {
         addPreferencesFromResource(R.xml.pref_main);
         setupNotificationRequestPreference();
+        setupAboutPreference();
     }
 
     private void setupNotificationRequestPreference() {
@@ -79,6 +80,23 @@ public class LauncherPreferenceFragment extends PreferenceFragmentCompat impleme
     @Override
     public void onSharedPreferenceChanged(SharedPreferences p, String s) {
         LauncherPreferences.loadPreferences(getContext());
+    }
+
+    private void setupAboutPreference() {
+        Preference about = findPreference("about");
+        if (about == null) return;
+        about.setOnPreferenceClickListener(preference -> {
+            String version = "Unknown";
+            try {
+                version = requireContext().getPackageManager().getPackageInfo(requireContext().getPackageName(), 0).versionName;
+            } catch (Exception ignored) {}
+            new android.app.AlertDialog.Builder(requireContext())
+                    .setTitle("Amethyst TEST")
+                    .setMessage("Version: " + version + "\nApp ID: org.angelauramc.amethyst.test")
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+            return true;
+        });
     }
 
     protected Preference requirePreference(CharSequence key) {
