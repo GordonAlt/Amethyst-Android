@@ -13,7 +13,6 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import net.kdt.pojavlaunch.R;
-import net.kdt.pojavlaunch.utils.AnimUtils;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -33,7 +32,6 @@ public class ModListAdapter extends RecyclerView.Adapter<ModListAdapter.ViewHold
 
     private final List<ModEntry> mItems = new ArrayList<>();
     private final Set<ModEntry> mBusy = new HashSet<>();
-    private final Set<String> mAnimatedFiles = new HashSet<>();
     private final Callback mCallback;
 
     public ModListAdapter(Callback callback) {
@@ -43,7 +41,6 @@ public class ModListAdapter extends RecyclerView.Adapter<ModListAdapter.ViewHold
 
     public void submitList(List<ModEntry> entries) {
         mItems.clear();
-        mAnimatedFiles.clear();
         if (entries != null) mItems.addAll(entries);
         notifyDataSetChanged();
     }
@@ -144,13 +141,7 @@ public class ModListAdapter extends RecyclerView.Adapter<ModListAdapter.ViewHold
             mUpdateButton.setOnClickListener(v -> mCallback.onModUpdate(mod));
 
             float targetAlpha = mod.enabled ? 1f : 0.55f;
-            if (itemView.getAlpha() != targetAlpha) {
-                itemView.animate().cancel();
-                itemView.animate().alpha(targetAlpha).setDuration(AnimUtils.DURATION_MEDIUM).start();
-            }
-            if (mAnimatedFiles.add(mod.fileName)) {
-                AnimUtils.fadeSlideIn(itemView, position);
-            }
+            itemView.setAlpha(targetAlpha);
         }
     }
 }

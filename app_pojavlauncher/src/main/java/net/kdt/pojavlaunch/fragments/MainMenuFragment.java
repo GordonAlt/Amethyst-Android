@@ -172,16 +172,6 @@ public class MainMenuFragment extends Fragment {
                 Tools.swapFragment(requireActivity(), ModMenuFragment.class, ModMenuFragment.TAG, null);
         });
 
-        View quickModpacks = view.findViewById(R.id.quick_modpacks);
-        if (quickModpacks != null) quickModpacks.setOnClickListener(v -> {
-            if (isAdded() && getActivity() != null)
-                Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, null);
-        });
-        View quickAddMods = view.findViewById(R.id.quick_add_mods);
-        if (quickAddMods != null) quickAddMods.setOnClickListener(v -> {
-            if (isAdded() && getActivity() != null)
-                Tools.swapFragment(requireActivity(), ModMenuFragment.class, ModMenuFragment.TAG, null);
-        });
         if (navControls != null) navControls.setOnClickListener(v ->
                 startActivity(new Intent(requireContext(), CustomControlsActivity.class)));
         View.OnClickListener openSettings = v -> {
