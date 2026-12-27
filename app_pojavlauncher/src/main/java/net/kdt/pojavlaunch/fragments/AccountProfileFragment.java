@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.util.Log;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -18,6 +19,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.activity.OnBackPressedCallback;
 import androidx.fragment.app.Fragment;
 
 import net.kdt.pojavlaunch.PojavApplication;
@@ -58,15 +60,17 @@ public class AccountProfileFragment extends Fragment {
     private Spinner mSwitch;
     private MinecraftAccount mAccount;
     private boolean mSwitching;
+    private volatile boolean mDestroyed;
 
     private final ActivityResultLauncher<String> mPickImage =
             registerForActivityResult(new ActivityResultContracts.GetContent(), uri -> {
-                if (uri == null) return;
+                if (uri == null || !isAlive()) return;
                 try {
                     byte[] data = readUri(uri);
                     uploadSkin(data, "classic");
                 } catch (Throwable t) {
-                    mStatus.setText("Failed to read image");
+                    Log.e(TAG, "Failed to read image", t);
+                    runOnUi(() -> mStatus.setText("Failed to read image"));
                 }
             });
 
@@ -88,6 +92,15 @@ public class AccountProfileFragment extends Fragment {
         mChangeSkin.setOnClickListener(v -> showSkinOptions());
         mChangeCape.setOnClickListener(v -> changeCape());
         setupAccountSwitcher();
+        requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                Activity activity = getActivity();
+                if (activity instanceof androidx.fragment.app.FragmentActivity) {
+                    Tools.backToMainMenu((androidx.fragment.app.FragmentActivity) activity);
+                }
+            }
+        });
         loadCurrentAccount();
     }
 
@@ -101,6 +114,12 @@ public class AccountProfileFragment extends Fragment {
     public void onPause() {
         super.onPause();
         if (mViewer != null) mViewer.onPause();
+    }
+
+    @Override
+    public void onDestroyView() {
+        mDestroyed = true;
+        super.onDestroyView();
     }
 
     private void setupAccountSwitcher() {
@@ -118,9 +137,14 @@ public class AccountProfileFragment extends Fragment {
         mSwitch.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(android.widget.AdapterView<?> parent, View v, int position, long id) {
-                if (mSwitching) return;
+                if (mSwitching || !isAlive()) return;
                 String selected = names.get(position);
-                PojavProfile.setCurrentProfile(requireContext(), selected);
+                try {
+                    PojavProfile.setCurrentProfile(requireContext(), selected);
+                } catch (Throwable t) {
+                    Log.e(TAG, "Failed to switch account", t);
+                    return;
+                }
                 loadCurrentAccount();
             }
             @Override
@@ -129,20 +153,63 @@ public class AccountProfileFragment extends Fragment {
     }
 
     private void loadCurrentAccount() {
-        mAccount = PojavProfile.getCurrentProfileContent(requireContext(), null);
+        if (!isAlive()) return;
+        try {
+            mAccount = PojavProfile.getCurrentProfileContent(requireContext(), null);
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to load current account", t);
+            mAccount = null;
+        }
         if (mAccount == null) {
-            mStatus.setText("No account found");
+            runOnUi(() -> mStatus.setText("No account found"));
             return;
         }
-        mName.setText(mAccount.username);
-        mStatus.setText("Loading profile...");
-        Tools.runOnUiThread(() -> { });
-        PojavApplication.sExecutorService.execute(() -> fetchProfile(false));
+        runOnUi(() -> {
+            mName.setText(mAccount.username);
+            mStatus.setText("Loading profile...");
+        });
+        if (isOfflineAccount(mAccount)) {
+            runOnUi(() -> mStatus.setText("Offline account"));
+            loadCached();
+            return;
+        }
+        PojavApplication.sExecutorService.execute(() -> {
+            if (!isAlive()) return;
+            fetchProfile(false);
+        });
+    }
+
+    private boolean isOfflineAccount(MinecraftAccount account) {
+        if (account == null) return true;
+        String token = account.accessToken;
+        return token == null || token.trim().isEmpty() || "-".equals(token.trim());
+    }
+
+    private boolean isAlive() {
+        return !mDestroyed && isAdded() && getView() != null && getActivity() != null;
+    }
+
+    private void runOnUi(Runnable r) {
+        Activity activity = getActivity();
+        if (!isAlive() || activity == null) return;
+        activity.runOnUiThread(() -> {
+            if (!isAlive()) return;
+            try {
+                r.run();
+            } catch (Throwable t) {
+                Log.e(TAG, "UI update failed", t);
+            }
+        });
     }
 
     private void fetchProfile(boolean retryAfterRefresh) {
-        if (mAccount == null) return;
+        if (!isAlive() || mAccount == null) return;
         try {
+            if (isOfflineAccount(mAccount)) {
+                runOnUi(() -> mStatus.setText("Offline account"));
+                loadCached();
+                return;
+            }
             HttpURLConnection conn = (HttpURLConnection) new URL("https://api.minecraftservices.com/minecraft/profile").openConnection();
             conn.setRequestProperty("Authorization", "Bearer " + mAccount.accessToken);
             conn.setUseCaches(false);
@@ -153,31 +220,32 @@ public class AccountProfileFragment extends Fragment {
                 if (refreshToken()) {
                     fetchProfile(true);
                 } else {
-                    mStatus.setText("Token refresh failed");
+                    runOnUi(() -> mStatus.setText("Token refresh failed"));
                 }
                 return;
             }
             if (code < 200 || code >= 300) {
-                mStatus.setText("Profile load failed (" + code + ")");
                 conn.disconnect();
+                runOnUi(() -> mStatus.setText("Profile load failed (" + code + ")"));
                 loadCached();
                 return;
             }
             String body = Tools.read(conn.getInputStream());
             conn.disconnect();
             JSONObject json = new JSONObject(body);
-            if (json.has("name")) mName.setText(json.optString("name", mAccount.username));
+            final String profileName = json.optString("name", mAccount.username);
+            runOnUi(() -> mName.setText(profileName));
 
             String skinUrl = null;
             String skinVariant = "classic";
             JSONArray skins = json.optJSONArray("skins");
             if (skins != null) {
                 for (int i = 0; i < skins.length(); i++) {
-                    JSONObject s = skins.getJSONObject(i);
-                    if (s.optString("state").equalsIgnoreCase("ACTIVE") || skinUrl == null) {
-                        skinUrl = s.optString("url");
-                        skinVariant = s.optString("variant", "classic");
-                        if (s.optString("state").equalsIgnoreCase("ACTIVE")) break;
+                    JSONObject sk = skins.getJSONObject(i);
+                    if (sk.optString("state").equalsIgnoreCase("ACTIVE") || skinUrl == null) {
+                        skinUrl = sk.optString("url");
+                        skinVariant = sk.optString("variant", "classic");
+                        if (sk.optString("state").equalsIgnoreCase("ACTIVE")) break;
                     }
                 }
             }
@@ -196,31 +264,45 @@ public class AccountProfileFragment extends Fragment {
             }
 
             if (skinUrl != null) {
-                byte[] skinBytes = download(skinUrl);
-                cache("skin", skinBytes);
-                final boolean slim = "slim".equalsIgnoreCase(skinVariant);
-                requireActivity().runOnUiThread(() -> {
-                    mViewer.setSlim(slim);
-                    mViewer.setSkinBytes(skinBytes);
-                    mStatus.setText("Skin loaded");
-                });
+                try {
+                    byte[] skinBytes = download(skinUrl);
+                    cache("skin", skinBytes);
+                    final boolean slim = "slim".equalsIgnoreCase(skinVariant);
+                    runOnUi(() -> {
+                        mViewer.setSlim(slim);
+                        mViewer.setSkinBytes(skinBytes);
+                        mStatus.setText("Skin loaded");
+                    });
+                } catch (Throwable t) {
+                    Log.e(TAG, "Skin download failed", t);
+                    runOnUi(() -> mStatus.setText("Skin download failed"));
+                    loadCachedSkin();
+                }
             } else {
                 loadCachedSkin();
             }
             if (capeUrl != null) {
-                byte[] capeBytes = download(capeUrl);
-                cache("cape", capeBytes);
-                requireActivity().runOnUiThread(() -> mViewer.setCapeBytes(capeBytes));
+                try {
+                    byte[] capeBytes = download(capeUrl);
+                    cache("cape", capeBytes);
+                    runOnUi(() -> mViewer.setCapeBytes(capeBytes));
+                } catch (Throwable t) {
+                    Log.e(TAG, "Cape download failed", t);
+                    loadCachedCape();
+                }
             } else {
                 loadCachedCape();
             }
         } catch (Throwable t) {
-            mStatus.setText("Failed to load profile");
+            Log.e(TAG, "Failed to load profile", t);
+            if (!isAlive()) return;
+            runOnUi(() -> mStatus.setText("Failed to load profile"));
             loadCached();
         }
     }
 
     private boolean refreshToken() {
+        if (!isAlive() || mAccount == null) return false;
         try {
             final MinecraftAccount[] holder = new MinecraftAccount[1];
             final Throwable[] err = new Throwable[1];
@@ -239,12 +321,25 @@ public class AccountProfileFragment extends Fragment {
                     latch.countDown();
                 }
             });
-            latch.await(30, TimeUnit.SECONDS);
+            boolean finished = latch.await(30, TimeUnit.SECONDS);
+            if (!finished) {
+                Log.e(TAG, "Token refresh timed out");
+                return false;
+            }
+            if (!isAlive()) return false;
             if (holder[0] != null) {
                 mAccount = holder[0];
+                try {
+                    PojavProfile.setCurrentProfile(requireContext(), mAccount.username);
+                } catch (Throwable t) {
+                    Log.e(TAG, "Failed to save refreshed profile", t);
+                }
                 return true;
             }
-        } catch (Throwable ignored) { }
+            if (err[0] != null) Log.e(TAG, "Token refresh failed", err[0]);
+        } catch (Throwable t) {
+            Log.e(TAG, "Token refresh error", t);
+        }
         return false;
     }
 
@@ -292,7 +387,7 @@ public class AccountProfileFragment extends Fragment {
             File f = new File(path);
             if (!f.exists()) return;
             byte[] data = readAllBytes(f);
-            requireActivity().runOnUiThread(() -> {
+            runOnUi(() -> {
                 mViewer.setSkinBytes(data);
                 mStatus.setText("Offline skin");
             });
@@ -307,7 +402,7 @@ public class AccountProfileFragment extends Fragment {
             File f = new File(path);
             if (!f.exists()) return;
             byte[] data = readAllBytes(f);
-            requireActivity().runOnUiThread(() -> mViewer.setCapeBytes(data));
+            runOnUi(() -> mViewer.setCapeBytes(data));
         } catch (Throwable ignored) { }
     }
 
@@ -356,12 +451,16 @@ public class AccountProfileFragment extends Fragment {
                 .setTitle("Skin URL")
                 .setView(et)
                 .setPositiveButton("Upload", (d, w) -> {
-                    try {
-                        byte[] data = download(et.getText().toString().trim());
-                        uploadSkin(data, "classic");
-                    } catch (Throwable t) {
-                        mStatus.setText("Download failed");
-                    }
+                    PojavApplication.sExecutorService.execute(() -> {
+                        if (!isAlive() || mAccount == null) return;
+                        try {
+                            byte[] data = download(et.getText().toString().trim());
+                            uploadSkin(data, "classic");
+                        } catch (Throwable t) {
+                            Log.e(TAG, "Skin URL download failed", t);
+                            runOnUi(() -> mStatus.setText("Download failed"));
+                        }
+                    });
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
@@ -369,6 +468,7 @@ public class AccountProfileFragment extends Fragment {
 
     private void uploadSkin(byte[] data, String variant) {
         PojavApplication.sExecutorService.execute(() -> {
+            if (!isAlive() || mAccount == null) return;
             try {
                 String boundary = "----AmethystBoundary" + System.currentTimeMillis();
                 HttpURLConnection conn = (HttpURLConnection) new URL("https://api.minecraftservices.com/minecraft/profile/skins").openConnection();
@@ -394,19 +494,22 @@ public class AccountProfileFragment extends Fragment {
                     return;
                 }
                 if (code >= 200 && code < 300) {
-                    requireActivity().runOnUiThread(() -> mStatus.setText("Skin uploaded"));
-                    fetchProfile(false);
+                    runOnUi(() -> mStatus.setText("Skin uploaded"));
+                    if (isAlive()) fetchProfile(false);
                 } else {
-                    requireActivity().runOnUiThread(() -> mStatus.setText("Skin upload failed (" + code + ")"));
+                    runOnUi(() -> mStatus.setText("Skin upload failed (" + code + ")"));
                 }
             } catch (Throwable t) {
-                requireActivity().runOnUiThread(() -> mStatus.setText("Skin upload error"));
+                Log.e(TAG, "Skin upload error", t);
+                runOnUi(() -> mStatus.setText("Skin upload error"));
             }
         });
     }
 
     private void changeCape() {
+        if (!isAlive() || mAccount == null) return;
         PojavApplication.sExecutorService.execute(() -> {
+            if (!isAlive() || mAccount == null) return;
             try {
                 HttpURLConnection conn = (HttpURLConnection) new URL("https://api.minecraftservices.com/minecraft/profile").openConnection();
                 conn.setRequestProperty("Authorization", "Bearer " + mAccount.accessToken);
@@ -433,7 +536,7 @@ public class AccountProfileFragment extends Fragment {
                         ids.add(c.optString("id"));
                     }
                 }
-                requireActivity().runOnUiThread(() -> {
+                runOnUi(() -> {
                     new android.app.AlertDialog.Builder(requireContext())
                             .setTitle("Change cape")
                             .setItems(labels.toArray(new String[0]), (d, which) -> {
@@ -443,7 +546,8 @@ public class AccountProfileFragment extends Fragment {
                             .show();
                 });
             } catch (Throwable t) {
-                requireActivity().runOnUiThread(() -> mStatus.setText("Failed to load capes"));
+                Log.e(TAG, "Failed to load capes", t);
+                runOnUi(() -> mStatus.setText("Failed to load capes"));
             }
         });
     }
@@ -466,9 +570,10 @@ public class AccountProfileFragment extends Fragment {
                 conn.connect();
                 conn.disconnect();
             }
-            fetchProfile(false);
+            if (isAlive()) fetchProfile(false);
         } catch (Throwable t) {
-            requireActivity().runOnUiThread(() -> mStatus.setText("Cape change failed"));
+            Log.e(TAG, "Cape change failed", t);
+            runOnUi(() -> mStatus.setText("Cape change failed"));
         }
     }
 }
