@@ -41,11 +41,13 @@ public class SkinRenderer implements GLSurfaceView.Renderer {
     public SkinRenderer(Context context) {
         this.context = context;
         this.start = System.currentTimeMillis();
+        this.pendingSkin = createDefaultSkinBytes();
     }
 
     public void setSkinBytes(byte[] pngBytes) { pendingSkin = pngBytes; }
     public void setCapeBytes(byte[] pngBytes) { pendingCape = pngBytes; }
     public void setSlim(boolean slim) { if (this.slim != slim) { this.slim = slim; buildModel(); } }
+    public void setDefaultSkin() { pendingSkin = createDefaultSkinBytes(); }
 
     @Override
     public void onSurfaceCreated(GL10 gl, EGLConfig config) {
@@ -75,6 +77,7 @@ public class SkinRenderer implements GLSurfaceView.Renderer {
     public void onDrawFrame(GL10 gl) {
         if (pendingSkin != null) {
             byte[] b = pendingSkin; pendingSkin = null;
+            if (b == null || b.length == 0) return;
             android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
             o.inJustDecodeBounds = true;
             android.graphics.BitmapFactory.decodeByteArray(b, 0, b.length, o);
@@ -155,6 +158,21 @@ public class SkinRenderer implements GLSurfaceView.Renderer {
         GLES20.glEnableVertexAttribArray(aUV);
 
         GLES20.glDrawElements(GLES20.GL_TRIANGLES, p.indexCount, GLES20.GL_UNSIGNED_SHORT, p.indexBuffer);
+    }
+
+    private byte[] createDefaultSkinBytes() {
+        android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas = new android.graphics.Canvas(bmp);
+        android.graphics.Paint paint = new android.graphics.Paint();
+        paint.setColor(0xFFC9A679);
+        canvas.drawRect(0, 0, 64, 64, paint);
+        paint.setColor(0xFF3B2F2F);
+        canvas.drawRect(8 * 2, 8 * 2, 8 * 2 + 2 * 2, 8 * 2 + 2 * 2, paint);
+        canvas.drawRect(8 * 2 + 4 * 2, 8 * 2, 8 * 2 + 6 * 2, 8 * 2 + 2 * 2, paint);
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out);
+        bmp.recycle();
+        return out.toByteArray();
     }
 
     private int loadTexture(byte[] pngBytes) {

@@ -16,6 +16,7 @@ public class SkinViewerView extends GLSurfaceView {
     }
 
     public void setSkinBytes(byte[] pngBytes) { renderer.setSkinBytes(pngBytes); }
+    public void setDefaultSkin() { renderer.setDefaultSkin(); }
     public void setCapeBytes(byte[] pngBytes) { renderer.setCapeBytes(pngBytes); }
     public void setSlim(boolean slim) { renderer.setSlim(slim); }
 }

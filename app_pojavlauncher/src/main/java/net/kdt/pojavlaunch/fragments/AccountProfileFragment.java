@@ -137,6 +137,7 @@ public class AccountProfileFragment extends Fragment {
         ArrayAdapter<String> ad = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, names);
         ad.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         mSwitch.setAdapter(ad);
+        if (names.size() <= 1) mSwitch.setVisibility(View.GONE);
         mSwitch.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(android.widget.AdapterView<?> parent, View v, int position, long id) {
@@ -267,6 +268,7 @@ public class AccountProfileFragment extends Fragment {
             }
 
             if (skinUrl != null) {
+                if (skinUrl.toLowerCase().startsWith("http://")) skinUrl = "https://" + skinUrl.substring(7);
                 try {
                     byte[] skinBytes = download(skinUrl);
                     cache("skin", skinBytes);
@@ -280,11 +282,14 @@ public class AccountProfileFragment extends Fragment {
                     Log.e(TAG, "Skin download failed", t);
                     runOnUi(() -> mStatus.setText("Skin download failed"));
                     loadCachedSkin();
+                    if (mViewer != null) mViewer.setDefaultSkin();
                 }
             } else {
                 loadCachedSkin();
+                if (mViewer != null) mViewer.setDefaultSkin();
             }
             if (capeUrl != null) {
+                if (capeUrl.toLowerCase().startsWith("http://")) capeUrl = "https://" + capeUrl.substring(7);
                 try {
                     byte[] capeBytes = download(capeUrl);
                     cache("cape", capeBytes);
@@ -347,18 +352,34 @@ public class AccountProfileFragment extends Fragment {
     }
 
     private byte[] download(String url) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        String fixedUrl = url == null ? "" : url.trim();
+        if (fixedUrl.toLowerCase().startsWith("http://")) {
+            fixedUrl = "https://" + fixedUrl.substring(7);
+        }
+        HttpURLConnection c = (HttpURLConnection) new URL(fixedUrl).openConnection();
+        c.setRequestProperty("User-Agent", "AmethystLauncher/1.0");
+        c.setConnectTimeout(15000);
+        c.setReadTimeout(15000);
+        c.setInstanceFollowRedirects(true);
         c.setUseCaches(false);
-        c.connect();
-        if (c.getResponseCode() < 200 || c.getResponseCode() >= 300) throw new RuntimeException("HTTP " + c.getResponseCode());
-        InputStream is = c.getInputStream();
-        ByteArrayOutputStream baos = new ByteArrayOutputStream();
-        byte[] buf = new byte[8192];
-        int n;
-        while ((n = is.read(buf)) >= 0) baos.write(buf, 0, n);
-        is.close();
-        c.disconnect();
-        return baos.toByteArray();
+        InputStream is = null;
+        try {
+            c.connect();
+            int code = c.getResponseCode();
+            if (code < 200 || code >= 300) {
+                Log.e(TAG, "Download failed, HTTP " + code + " for " + fixedUrl);
+                throw new RuntimeException("HTTP " + code + " for " + fixedUrl);
+            }
+            is = c.getInputStream();
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = is.read(buf)) >= 0) baos.write(buf, 0, n);
+            return baos.toByteArray();
+        } finally {
+            if (is != null) try { is.close(); } catch (Throwable ignored) { }
+            c.disconnect();
+        }
     }
 
     private void cache(String kind, byte[] data) throws Exception {
@@ -457,7 +478,9 @@ public class AccountProfileFragment extends Fragment {
                     PojavApplication.sExecutorService.execute(() -> {
                         if (!isAlive() || mAccount == null) return;
                         try {
-                            byte[] data = download(et.getText().toString().trim());
+                            String skinUrlInput = et.getText().toString().trim();
+                            if (skinUrlInput.toLowerCase().startsWith("http://")) skinUrlInput = "https://" + skinUrlInput.substring(7);
+                            byte[] data = download(skinUrlInput);
                             uploadSkin(data, "classic");
                         } catch (Throwable t) {
                             Log.e(TAG, "Skin URL download failed", t);

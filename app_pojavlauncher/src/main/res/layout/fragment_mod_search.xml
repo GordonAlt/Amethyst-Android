@@ -47,6 +47,22 @@
             />
 
         <ImageButton
+            android:id="@+id/search_mod_refresh"
+            android:layout_width="wrap_content"
+            android:layout_height="0dp"
+            android:background="?android:attr/selectableItemBackground"
+            android:minWidth="@dimen/_38sdp"
+            android:src="@drawable/ic_refresh"
+            android:contentDescription="Refresh"
+            android:paddingHorizontal="@dimen/padding_medium"
+
+            app:layout_constraintEnd_toStartOf="@id/search_mod_filter"
+            app:layout_constraintTop_toTopOf="@id/search_mod_edittext"
+            app:layout_constraintBottom_toBottomOf="@id/search_mod_edittext"
+
+            />
+
+        <ImageButton
             android:id="@+id/search_mod_filter"
             android:layout_width="wrap_content"
             android:layout_height="0dp"
@@ -75,26 +91,25 @@
             <Button
                 android:id="@+id/search_mod_source_modrinth"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="@dimen/_40sdp"
                 android:layout_weight="1"
+                android:layout_marginEnd="@dimen/padding_small"
+                android:maxLines="1"
                 android:text="@string/mods_download_platform_modrinth"
-                android:textAllCaps="false" />
+                android:textAllCaps="false"
+                android:textSize="@dimen/_12ssp" />
 
             <Button
                 android:id="@+id/search_mod_source_curseforge"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="@dimen/_40sdp"
                 android:layout_weight="1"
+                android:layout_marginStart="@dimen/padding_small"
+                android:maxLines="1"
                 android:text="@string/mods_download_platform_curseforge"
-                android:textAllCaps="false" />
+                android:textAllCaps="false"
+                android:textSize="@dimen/_12ssp" />
 
-            <Button
-                android:id="@+id/search_mod_refresh"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="Refresh"
-                android:textAllCaps="false" />
         </LinearLayout>
 
         <ProgressBar

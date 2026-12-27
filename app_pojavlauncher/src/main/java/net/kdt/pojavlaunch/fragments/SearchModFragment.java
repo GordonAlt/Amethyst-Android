@@ -47,7 +47,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
     private ImageButton mFilterButton;
     private Button mModrinthButton;
     private Button mCurseForgeButton;
-    private Button mRefreshButton;
+    private ImageButton mRefreshButton;
     private RecyclerView mRecyclerview;
     private ModItemAdapter mModItemAdapter;
     private ProgressBar mSearchProgressBar;
@@ -209,10 +209,14 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
 
     private void updateSourceButtons() {
         if (mModrinthButton == null || mCurseForgeButton == null) return;
-        int selectedColor = ContextCompat.getColor(requireContext(), R.color.mc_green_light);
-        int normalColor = ContextCompat.getColor(requireContext(), R.color.primary_text);
-        mModrinthButton.setTextColor(mUseCurseForge ? normalColor : selectedColor);
-        mCurseForgeButton.setTextColor(mUseCurseForge ? selectedColor : normalColor);
+        int selectedBg = ContextCompat.getColor(requireContext(), R.color.mc_green);
+        int inactiveBg = ContextCompat.getColor(requireContext(), android.R.color.darker_gray);
+        int selectedText = ContextCompat.getColor(requireContext(), R.color.primary_text);
+        int inactiveText = ContextCompat.getColor(requireContext(), R.color.primary_text);
+        mModrinthButton.setBackgroundColor(mUseCurseForge ? inactiveBg : selectedBg);
+        mCurseForgeButton.setBackgroundColor(mUseCurseForge ? selectedBg : inactiveBg);
+        mModrinthButton.setTextColor(mUseCurseForge ? inactiveText : selectedText);
+        mCurseForgeButton.setTextColor(mUseCurseForge ? selectedText : inactiveText);
     }
 
     private void searchMods(String name) {
