@@ -14,6 +14,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.core.math.MathUtils;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -21,8 +22,9 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import net.kdt.pojavlaunch.R;
 import net.kdt.pojavlaunch.modloaders.modpacks.ModItemAdapter;
-import net.kdt.pojavlaunch.modloaders.modpacks.api.CommonApi;
+import net.kdt.pojavlaunch.modloaders.modpacks.api.CurseforgeApi;
 import net.kdt.pojavlaunch.modloaders.modpacks.api.ModpackApi;
+import net.kdt.pojavlaunch.modloaders.modpacks.api.ModrinthApi;
 import net.kdt.pojavlaunch.modloaders.modpacks.models.SearchFilters;
 import net.kdt.pojavlaunch.profiles.VersionSelectorDialog;
 import net.kdt.pojavlaunch.progresskeeper.ProgressKeeper;
@@ -42,13 +44,18 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
 
     private EditText mSearchEditText;
     private ImageButton mFilterButton;
+    private Button mModrinthButton;
+    private Button mCurseForgeButton;
     private RecyclerView mRecyclerview;
     private ModItemAdapter mModItemAdapter;
     private ProgressBar mSearchProgressBar;
     private TextView mStatusTextView;
     private ColorStateList mDefaultTextColor;
 
-    private ModpackApi modpackApi;
+    private ModrinthApi mModrinthApi;
+    private CurseforgeApi mCurseforgeApi;
+    private ModpackApi mModpackApi;
+    private boolean mUseCurseForge = false;
 
     private final SearchFilters mSearchFilters;
 
@@ -61,13 +68,16 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
     @Override
     public void onAttach(@NonNull Context context) {
         super.onAttach(context);
-        modpackApi = new CommonApi(context.getString(R.string.curseforge_api_key));
+        String curseforgeKey = context.getString(R.string.curseforge_api_key);
+        mModrinthApi = new ModrinthApi();
+        mCurseforgeApi = new CurseforgeApi(curseforgeKey);
+        mModpackApi = mModrinthApi;
     }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         // You can only access resources after attaching to current context
-        mModItemAdapter = new ModItemAdapter(getResources(), modpackApi, this);
+        mModItemAdapter = new ModItemAdapter(getResources(), mModpackApi, this);
         ProgressKeeper.addTaskCountListener(mModItemAdapter);
         mOverlayTopCache = getResources().getDimension(R.dimen.fragment_padding_medium);
 
@@ -77,6 +87,8 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         mRecyclerview = view.findViewById(R.id.search_mod_list);
         mStatusTextView = view.findViewById(R.id.search_mod_status_text);
         mFilterButton = view.findViewById(R.id.search_mod_filter);
+        mModrinthButton = view.findViewById(R.id.search_mod_source_modrinth);
+        mCurseForgeButton = view.findViewById(R.id.search_mod_source_curseforge);
 
         mDefaultTextColor = mStatusTextView.getTextColors();
 
@@ -99,6 +111,32 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
                    mRecyclerview.getPaddingBottom());
         });
         mFilterButton.setOnClickListener(v -> displayFilterDialog());
+
+        updateSourceButtons();
+        if (mModrinthButton != null) {
+            mModrinthButton.setOnClickListener(v -> {
+                if (mUseCurseForge) {
+                    mUseCurseForge = false;
+                    mModpackApi = mModrinthApi;
+                    mModItemAdapter.setModpackApi(mModpackApi);
+                    mModItemAdapter.clearCurrentResult();
+                    updateSourceButtons();
+                    searchMods(mSearchEditText.getText().toString());
+                }
+            });
+        }
+        if (mCurseForgeButton != null) {
+            mCurseForgeButton.setOnClickListener(v -> {
+                if (!mUseCurseForge) {
+                    mUseCurseForge = true;
+                    mModpackApi = mCurseforgeApi;
+                    mModItemAdapter.setModpackApi(mModpackApi);
+                    mModItemAdapter.clearCurrentResult();
+                    updateSourceButtons();
+                    searchMods(mSearchEditText.getText().toString());
+                }
+            });
+        }
 
         searchMods(null);
     }
@@ -130,6 +168,14 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
                 mStatusTextView.setText(R.string.search_modpack_no_result);
                 break;
         }
+    }
+
+    private void updateSourceButtons() {
+        if (mModrinthButton == null || mCurseForgeButton == null) return;
+        int selectedColor = ContextCompat.getColor(requireContext(), R.color.mc_green_light);
+        int normalColor = ContextCompat.getColor(requireContext(), R.color.primary_text);
+        mModrinthButton.setTextColor(mUseCurseForge ? normalColor : selectedColor);
+        mCurseForgeButton.setTextColor(mUseCurseForge ? selectedColor : normalColor);
     }
 
     private void searchMods(String name) {

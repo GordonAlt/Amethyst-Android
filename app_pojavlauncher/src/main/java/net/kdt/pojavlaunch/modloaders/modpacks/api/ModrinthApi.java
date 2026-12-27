@@ -58,7 +58,7 @@ public class ModrinthApi implements ModpackApi{
             facetString.append(String.format(",[\"versions:%s\"]", searchFilters.mcVersion));
         facetString.append("]");
         params.put("facets", facetString.toString());
-        params.put("query", searchFilters.name);
+        params.put("query", searchFilters.name == null ? "" : searchFilters.name);
         params.put("limit", 50);
         params.put("index", "relevance");
         if(modrinthSearchResult != null)
@@ -119,7 +119,11 @@ public class ModrinthApi implements ModpackApi{
                 }
             } catch (Exception ignored) {}
 
-            mcNames[i] = version.get("game_versions").getAsJsonArray().get(0).getAsString();
+            JsonArray gameVersions = version.getAsJsonArray("game_versions");
+            if (gameVersions != null && gameVersions.size() > 0 && !gameVersions.get(0).isJsonNull())
+                mcNames[i] = gameVersions.get(0).getAsString();
+            else
+                mcNames[i] = "Unknown";
             urls[i] = version.get("files").getAsJsonArray().get(0).getAsJsonObject().get("url").getAsString();
             // Assume there may not be hashes, in case the API changes
             JsonObject hashesMap = version.getAsJsonArray("files").get(0).getAsJsonObject()

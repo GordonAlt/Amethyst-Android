@@ -51,7 +51,7 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
     private final ModIconCache mIconCache = new ModIconCache();
     private final SearchResultCallback mSearchResultCallback;
     private ModItem[] mModItems;
-    private final ModpackApi mModpackApi;
+    private ModpackApi mModpackApi;
 
     /* Cache for ever so slightly rounding the image for the corner not to stick out of the layout */
     private final float mCornerDimensionCache;
@@ -69,6 +69,17 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         mModItems = new ModItem[]{};
         mSearchResultCallback = callback;
     }
+
+    public void setModpackApi(ModpackApi api) {
+        mModpackApi = api;
+    }
+
+    public void clearCurrentResult() {
+        mCurrentResult = null;
+        mLastPage = false;
+        mModItems = new ModItem[]{};
+    }
+
 
     public void performSearchQuery(SearchFilters searchFilters) {
         if(mTaskInProgress != null) {
@@ -268,7 +279,7 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
 
         /** Display extended info/interaction about a modpack */
         private void setStateDetailed(ModDetail detailedItem) {
-            if(detailedItem != null) {
+            if(detailedItem != null && detailedItem.versionNames != null && detailedItem.versionNames.length > 0) {
                 setInstallEnabled(true);
                 mExtendedErrorTextView.setVisibility(View.GONE);
                 mVersionAdapter.setObjects(Arrays.asList(detailedItem.versionNames));
