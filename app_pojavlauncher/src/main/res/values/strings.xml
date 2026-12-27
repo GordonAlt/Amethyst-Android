@@ -530,7 +530,7 @@
     <string name="mods_menu_search_hint">Search installed mods…</string>
     <string name="mods_button">Mods &amp; pack updates</string>
     <string name="mods_pack_title">Modpack update</string>
-    <string name="mods_pack_check_button">Check for updates</string>
+    <string name="mods_pack_check_button">CHECK UPDATES</string>
     <string name="mods_pack_update_button">Update pack</string>
     <string name="mods_pack_no_source">This modpack has no update source, so it cannot be checked for updates. Imported or manually created instances work this way.</string>
     <string name="mods_pack_check_hint">Tap "Check for updates" to look for a newer version of this modpack.</string>
@@ -587,6 +587,12 @@
 
     <!-- Add mods (Modrinth downloader) -->
     <string name="mods_add_button">ADD MODS</string>
+    <string name="mods_upload_button">UPLOAD MOD</string>
+    <string name="mods_upload_done">Mod added: %1$s</string>
+    <string name="mods_upload_not_jar">Only .jar files can be added as mods.</string>
+    <string name="mods_upload_failed">Could not add mod: %1$s</string>
+    <string name="mods_upload_replace_title">Replace mod?</string>
+    <string name="mods_upload_replace_body">%1$s already exists. Replace it?</string>
     <string name="mods_download_title">Add mods</string>
     <string name="mods_download_search_hint">Search mods…</string>
     <string name="mods_download_empty">No mods found. Try another search.</string>

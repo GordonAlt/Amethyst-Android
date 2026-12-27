@@ -1,6 +1,7 @@
 package net.kdt.pojavlaunch.fragments;
 
 import android.content.Context;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -12,6 +13,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.result.ActivityResultLauncher;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -24,6 +26,7 @@ import com.kdt.mcgui.ProgressLayout;
 
 import net.kdt.pojavlaunch.PojavApplication;
 import net.kdt.pojavlaunch.R;
+import net.kdt.pojavlaunch.contracts.OpenDocumentWithExtension;
 import net.kdt.pojavlaunch.Tools;
 import net.kdt.pojavlaunch.modloaders.modpacks.LocalModScanner;
 import net.kdt.pojavlaunch.modloaders.modpacks.ModEntry;
@@ -37,6 +40,7 @@ import net.kdt.pojavlaunch.widget.PixelProgressView;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -62,6 +66,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
     private MineButton mCheckButton;
     private MineButton mUpdateButton;
     private MineButton mAddModsButton;
+    private MineButton mUploadModButton;
     private RecyclerView mRecyclerView;
     private EditText mSearchEdit;
     private View mPackCard;
@@ -73,6 +78,12 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
     private ModUpdateChecker.PackUpdateResult mPackUpdate;
     private boolean mPackBusy = false;
     private final List<AnimatedBottomSheet> mSheets = new ArrayList<>();
+
+    private final ActivityResultLauncher<Object> mUploadModLauncher =
+            registerForActivityResult(new OpenDocumentWithExtension("jar"), uri -> {
+                if (uri == null) return;
+                uploadMod(uri);
+            });
 
     public ModMenuFragment() {
         super(R.layout.fragment_mod_menu);
@@ -92,6 +103,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
         mCheckButton = view.findViewById(R.id.pack_check_button);
         mUpdateButton = view.findViewById(R.id.pack_update_button);
         mAddModsButton = view.findViewById(R.id.add_mods_button);
+        mUploadModButton = view.findViewById(R.id.upload_mod_button);
         mRecyclerView = view.findViewById(R.id.mod_menu_list);
         mSearchEdit = view.findViewById(R.id.mod_menu_search);
         mPackCard = view.findViewById(R.id.mod_menu_pack_card);
@@ -101,7 +113,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
         mGtnhProgressText = view.findViewById(R.id.gtnh_progress_text);
 
         ImageButton backButton = view.findViewById(R.id.mod_menu_back);
-        AnimUtils.applySpringPress(backButton, mCheckButton, mUpdateButton, mAddModsButton);
+        AnimUtils.applySpringPress(backButton, mCheckButton, mUpdateButton, mAddModsButton, mUploadModButton);
         backButton.setOnClickListener(v -> {
             if (getParentFragmentManager().getBackStackEntryCount() > 0)
                 getParentFragmentManager().popBackStack();
@@ -148,6 +160,7 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
         mUpdateButton.setOnClickListener(v -> showPackUpdateSheet(mPackUpdate));
         mAddModsButton.setOnClickListener(v -> Tools.swapFragment(requireActivity(),
                 ModDownloadFragment.class, ModDownloadFragment.TAG, null));
+        if (mUploadModButton != null) mUploadModButton.setOnClickListener(v -> mUploadModLauncher.launch(null));
 
         setupGtnh();
 
@@ -599,6 +612,85 @@ public class ModMenuFragment extends Fragment implements ModListAdapter.Callback
             return getString(resId, args);
         } catch (Throwable t) {
             return "";
+        }
+    }
+
+    // ---------------------------------------------------------------- upload mod
+
+    private void uploadMod(Uri uri) {
+        if (uri == null || !isAdded() || getContext() == null) return;
+        if (mContext == null || mContext.modsDir == null) return;
+        PojavApplication.sExecutorService.execute(() -> {
+            String name = null;
+            try (android.database.Cursor c = requireContext().getContentResolver().query(
+                    uri, new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+                if (c != null && c.moveToFirst()) name = c.getString(0);
+            } catch (Throwable ignored) {}
+            if (name == null || name.trim().isEmpty()) name = "uploaded.jar";
+            if (!name.toLowerCase(Locale.ROOT).endsWith(".jar")) {
+                final String msg = getString(R.string.mods_upload_not_jar);
+                runOnUi(() -> Toast.makeText(requireContext(), msg, Toast.LENGTH_SHORT).show());
+                return;
+            }
+            File modsDir = mContext.modsDir;
+            try { modsDir.mkdirs(); } catch (Throwable ignored) {}
+            final File target = new File(modsDir, name);
+            final String finalName = name;
+            if (target.exists()) {
+                runOnUi(() -> showReplaceModDialog(uri, finalName, target));
+                return;
+            }
+            try {
+                copyUriToFile(uri, target);
+                runOnUi(() -> {
+                    Toast.makeText(requireContext(), getString(R.string.mods_upload_done, finalName), Toast.LENGTH_SHORT).show();
+                    loadMods();
+                });
+            } catch (Throwable t) {
+                final String err = t.getMessage() == null ? "" : t.getMessage();
+                runOnUi(() -> Toast.makeText(requireContext(), getString(R.string.mods_upload_failed, err), Toast.LENGTH_SHORT).show());
+            }
+        });
+    }
+
+    private void showReplaceModDialog(Uri uri, String name, File target) {
+        if (!isAdded() || getContext() == null) return;
+        new android.app.AlertDialog.Builder(requireContext())
+                .setTitle(R.string.mods_upload_replace_title)
+                .setMessage(getString(R.string.mods_upload_replace_body, name))
+                .setPositiveButton("Replace", (d, w) -> {
+                    PojavApplication.sExecutorService.execute(() -> {
+                        try {
+                            if (target.exists()) target.delete();
+                            copyUriToFile(uri, target);
+                            runOnUi(() -> {
+                                Toast.makeText(requireContext(), getString(R.string.mods_upload_done, name), Toast.LENGTH_SHORT).show();
+                                loadMods();
+                            });
+                        } catch (Throwable t) {
+                            final String err = t.getMessage() == null ? "" : t.getMessage();
+                            runOnUi(() -> Toast.makeText(requireContext(), getString(R.string.mods_upload_failed, err), Toast.LENGTH_SHORT).show());
+                        }
+                    });
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void copyUriToFile(Uri uri, File target) throws Exception {
+        InputStream in = null;
+        java.io.FileOutputStream out = null;
+        try {
+            in = requireContext().getContentResolver().openInputStream(uri);
+            if (in == null) throw new IOException("Cannot open file");
+            out = new java.io.FileOutputStream(target);
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) >= 0) out.write(buf, 0, n);
+            out.flush();
+        } finally {
+            if (in != null) try { in.close(); } catch (Throwable ignored) {}
+            if (out != null) try { out.close(); } catch (Throwable ignored) {}
         }
     }
 
