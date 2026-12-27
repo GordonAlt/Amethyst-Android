@@ -477,8 +477,8 @@ public class ControlLayout extends FrameLayout {
 		// When the input window cannot be hidden, it returns false
 		if(!imm.hideSoftInputFromWindow(getWindowToken(), 0)){
 			if(mControlDialog.disappearLayer()){
-				mActionRow.setFollowedButton(null);
-				mHandleView.hide();
+				if(mActionRow != null) mActionRow.setFollowedButton(null);
+				if(mHandleView != null) mHandleView.hide();
 			}
 		}
 		return true;

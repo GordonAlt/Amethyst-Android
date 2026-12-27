@@ -587,6 +587,8 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         navDrawer.setAdapter(ingameControlsEditorArrayAdapter);
         navDrawer.setOnItemClickListener(ingameControlsEditorListener);
         if (mDrawerPullButton != null) mDrawerPullButton.setVisibility(View.VISIBLE);
+        // The floating action pill belongs to normal play, not the editor.
+        if (mControlLayout.mActionRow != null) mControlLayout.mActionRow.hide();
         isInEditor = true;
     }
 
@@ -745,6 +747,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
 
         navDrawer.setAdapter(gameActionArrayAdapter);
         navDrawer.setOnItemClickListener(gameActionClickListener);
+        if (mControlLayout.mActionRow != null) mControlLayout.mActionRow.hide();
         isInEditor = false;
     }
 

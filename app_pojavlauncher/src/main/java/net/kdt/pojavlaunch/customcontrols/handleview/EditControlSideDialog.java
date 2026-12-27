@@ -769,8 +769,13 @@ public class EditControlSideDialog extends SideDialogView {
         final android.widget.ListView listView = new android.widget.ListView(context);
         listView.setDivider(null);
         listView.setDividerHeight((int) Tools.dpToPx(4));
+        int rowPad = (int) Tools.dpToPx(4);
+        listView.setPadding(0, rowPad, 0, rowPad);
+        listView.setClipToPadding(false);
+        int listHeight = Math.max((int) Tools.dpToPx(240),
+                Math.min((int) Tools.dpToPx(620), (int) (Tools.currentDisplayMetrics.heightPixels * 0.50f)));
         container.addView(listView, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, (int) Tools.dpToPx(440)));
+                LinearLayout.LayoutParams.MATCH_PARENT, listHeight));
 
         final java.util.List<KeybindActionScanner.Action> actions = new java.util.ArrayList<>();
         final java.util.List<Object> rows = new java.util.ArrayList<>();
@@ -811,11 +816,11 @@ public class EditControlSideDialog extends SideDialogView {
                 TextView bound = view.findViewById(R.id.keybind_bound);
                 label.setText(a.label == null ? a.id : a.label);
                 String sub = (a.source == null || a.source.trim().isEmpty()) ? "Mod" : a.source;
-                if (a.boundKey > 0) sub = "Bound key: " + a.boundKey;
+                if (a.boundKey > 0) sub = sub + "  •  Bound key: " + a.boundKey;
                 subtitle.setText(sub);
                 String first = (a.label == null || a.label.isEmpty()) ? "?" : String.valueOf(Character.toUpperCase(a.label.charAt(0)));
                 avatar.setText(first);
-                bound.setText(a.boundKey > 0 ? "Bound" : "");
+                bound.setText(a.boundKey > 0 ? String.valueOf(a.boundKey) : "");
                 return view;
             }
         };
@@ -891,6 +896,17 @@ public class EditControlSideDialog extends SideDialogView {
         });
 
         dialog.show();
+
+        // Keep the picker tall enough to browse many actions, but never full-screen.
+        android.view.Window window = dialog.getWindow();
+        if (window != null) {
+            int width = Math.min((int) (Tools.currentDisplayMetrics.widthPixels * 0.92f),
+                    (int) Tools.dpToPx(560));
+            int height = Math.min((int) (Tools.currentDisplayMetrics.heightPixels * 0.72f),
+                    (int) Tools.dpToPx(760));
+            height = Math.max(height, (int) Tools.dpToPx(420));
+            window.setLayout(width, height);
+        }
 
         // Scan on a background thread so big jars do not block the UI.
         PojavApplication.sExecutorService.execute(() -> {

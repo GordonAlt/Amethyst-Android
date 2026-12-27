@@ -409,9 +409,16 @@ public interface ControlInterface extends View.OnLongClickListener, GrabListener
 
     @Override
     default boolean onLongClick(View v) {
-        if (getControlLayoutParent().getModifiable()) {
-            getControlLayoutParent().editControlButton(this);
-            getControlLayoutParent().mActionRow.setFollowedButton(this);
+        ControlLayout parent = getControlLayoutParent();
+        if (parent == null) return true;
+
+        if (parent.getModifiable()) {
+            // The side editor is open: keep the floating action pill out of the way.
+            parent.editControlButton(this);
+            if (parent.mActionRow != null) parent.mActionRow.hide();
+        } else {
+            // Normal play: the floating pill is the quick delete/clone handle.
+            if (parent.mActionRow != null) parent.mActionRow.setFollowedButton(this);
         }
 
         return true;
