@@ -206,6 +206,12 @@ public class CurseforgeApi implements ModpackApi{
     @Override
     public ModLoader installMod(ModDetail modDetail, int selectedVersion) throws IOException{
         //TODO considering only modpacks for now
+        if (modDetail == null || modDetail.versionUrls == null
+                || selectedVersion < 0 || selectedVersion >= modDetail.versionUrls.length
+                || modDetail.versionUrls[selectedVersion] == null
+                || modDetail.versionUrls[selectedVersion].trim().isEmpty()) {
+            throw new IOException("No download URL for the selected modpack version");
+        }
         return ModpackInstaller.installModpack(modDetail, selectedVersion, this::installCurseforgeZip);
     }
 

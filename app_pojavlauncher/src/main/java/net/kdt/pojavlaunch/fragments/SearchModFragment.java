@@ -59,6 +59,15 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
 
     private final SearchFilters mSearchFilters;
 
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) {
+            mUseCurseForge = savedInstanceState.getBoolean("use_curseforge", false);
+        }
+        mModpackApi = mUseCurseForge ? mCurseforgeApi : mModrinthApi;
+    }
+
     public SearchModFragment(){
         super(R.layout.fragment_mod_search);
         mSearchFilters = new SearchFilters();
@@ -71,7 +80,12 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         String curseforgeKey = context.getString(R.string.curseforge_api_key);
         mModrinthApi = new ModrinthApi();
         mCurseforgeApi = new CurseforgeApi(curseforgeKey);
-        mModpackApi = mModrinthApi;
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean("use_curseforge", mUseCurseForge);
     }
 
     @Override

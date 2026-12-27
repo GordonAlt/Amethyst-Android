@@ -78,6 +78,7 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
         mCurrentResult = null;
         mLastPage = false;
         mModItems = new ModItem[]{};
+        notifyDataSetChanged();
     }
 
 
