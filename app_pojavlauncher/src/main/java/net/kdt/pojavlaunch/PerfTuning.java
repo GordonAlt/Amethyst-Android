@@ -32,7 +32,7 @@ public final class PerfTuning {
         try {
             p = new ProcessBuilder("su", "-c", "id").start();
             final java.lang.Process process = p;
-            StringBuilder output = new StringBuilder();
+            StringBuffer output = new StringBuffer();
             Thread reader = new Thread(() -> {
                 try (BufferedReader br = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
                     String line;
@@ -68,29 +68,27 @@ public final class PerfTuning {
 
     private static boolean runRoot(String command) {
         if (!isRootAvailable()) return false;
-        java.lang.Process p2 = null;
-        try {
-            p2 = new ProcessBuilder("su", "-c", command).start();
-            final java.lang.Process process = p2;
-            // Drain output to avoid blocked pipes.
-            Thread out = new Thread(() -> drain(process.getInputStream()));
-            Thread err = new Thread(() -> drain(process.getErrorStream()));
-            out.start();
-            err.start();
-            boolean finished = process.waitFor(10, TimeUnit.SECONDS);
-            if (!finished) {
-                process.destroyForcibly();
-                return false;
+        final String cmd = command;
+        new Thread(() -> {
+            java.lang.Process p2 = null;
+            try {
+                p2 = new ProcessBuilder("su", "-c", cmd).start();
+                final java.lang.Process process = p2;
+                Thread out = new Thread(() -> drain(process.getInputStream()));
+                Thread err = new Thread(() -> drain(process.getErrorStream()));
+                out.start();
+                err.start();
+                boolean finished = process.waitFor(10, TimeUnit.SECONDS);
+                if (!finished) process.destroyForcibly();
+                out.join(500);
+                err.join(500);
+            } catch (Exception e) {
+                Log.w(TAG, "Root command failed: " + cmd, e);
+            } finally {
+                if (p2 != null) p2.destroy();
             }
-            out.join(500);
-            err.join(500);
-            return process.exitValue() == 0;
-        } catch (Exception e) {
-            Log.w(TAG, "Root command failed: " + command, e);
-            return false;
-        } finally {
-            if (p2 != null) p2.destroy();
-        }
+        }, "PerfTuning-root").start();
+        return true;
     }
 
     private static void drain(java.io.InputStream is) {
@@ -159,6 +157,7 @@ public final class PerfTuning {
             if (!validGovernor(gov)) gov = "msm-adreno-tz";
             runRoot("f=/sys/class/kgsl/kgsl-3d0/devfreq/governor; [ -e \"$f\" ] && echo " + gov + " > \"$f\" 2>/dev/null || true");
             runRoot("for f in /sys/class/kgsl/kgsl-3d0/force_clk_on /sys/class/kgsl/kgsl-3d0/force_bus_on /sys/class/kgsl/kgsl-3d0/force_rail_on; do [ -e \"$f\" ] && echo 0 > \"$f\" 2>/dev/null; done");
+            runRoot("f=/sys/class/kgsl/kgsl-3d0/bus_split; [ -e \"$f\" ] && echo 1 > \"$f\" 2>/dev/null || true");
             String minPwr = original(ctx, "orig_gpu_min_pwr", "");
             String maxPwr = original(ctx, "orig_gpu_max_pwr", "");
             if (minPwr.matches("[0-9]+")) runRoot("echo " + minPwr + " > /sys/class/kgsl/kgsl-3d0/min_pwrlevel 2>/dev/null || true");

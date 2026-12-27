@@ -7,7 +7,7 @@ import androidx.preference.SwitchPreferenceCompat;
 
 import net.kdt.pojavlaunch.PerfTuning;
 import net.kdt.pojavlaunch.R;
-import net.kdt.pojavlaunch.prefs.LauncherPreferences;
+import android.preference.PreferenceManager;
 
 public class LauncherPreferencePerfFragment extends LauncherPreferenceFragment {
 
@@ -49,14 +49,13 @@ public class LauncherPreferencePerfFragment extends LauncherPreferenceFragment {
     private void syncFromPrefs() {
         if (findPreference("perf_master") instanceof SwitchPreferenceCompat) {
             ((SwitchPreferenceCompat) findPreference("perf_master"))
-                    .setChecked(LauncherPreferences.DEFAULT_PREF != null
-                            && LauncherPreferences.DEFAULT_PREF.getBoolean("perf_master", false));
+                    .setChecked(PreferenceManager.getDefaultSharedPreferences(getContext()) != null
+                            && PreferenceManager.getDefaultSharedPreferences(getContext()).getBoolean("perf_master", false));
         }
         for (String key : TOGGLE_KEYS) {
             if (key.equals("perf_master")) continue;
             if (findPreference(key) instanceof SwitchPreferenceCompat) {
-                boolean value = LauncherPreferences.DEFAULT_PREF != null
-                        && LauncherPreferences.DEFAULT_PREF.getBoolean(key, false);
+                boolean value = PreferenceManager.getDefaultSharedPreferences(getContext()).getBoolean(key, false);
                 ((SwitchPreferenceCompat) findPreference(key)).setChecked(value);
             }
         }
