@@ -175,7 +175,11 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         switch (error) {
             case ERROR_INTERNAL:
                 mStatusTextView.setTextColor(Color.RED);
-                mStatusTextView.setText(R.string.search_modpack_error);
+                if (mUseCurseForge) {
+                    mStatusTextView.setText(R.string.search_modpack_error_curseforge);
+                } else {
+                    mStatusTextView.setText(R.string.search_modpack_error);
+                }
                 break;
             case ERROR_NO_RESULTS:
                 mStatusTextView.setTextColor(mDefaultTextColor);

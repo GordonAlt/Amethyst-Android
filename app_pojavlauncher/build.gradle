@@ -56,10 +56,24 @@ def getVersionName = {
 
 def getCFApiKey = {
     String key = System.getenv("CURSEFORGE_API_KEY");
-    if(key != null) return key;
+    if(key != null && !key.trim().isEmpty()) return key.trim();
     File curseforgeKeyFile = new File("$projectDir/curseforge_key.txt");
     if(curseforgeKeyFile.canRead() && curseforgeKeyFile.isFile()) {
-        return curseforgeKeyFile.text;
+        String fileKey = curseforgeKeyFile.text.trim();
+        if(!fileKey.isEmpty()) return fileKey;
+    }
+    // Fall back to the key shipped in strings.xml so local and CI builds
+    // still work when the environment variable or key file is missing.
+    File stringsFile = new File("$projectDir/src/main/res/values/strings.xml");
+    if(stringsFile.canRead() && stringsFile.isFile()) {
+        try {
+            def xml = new groovy.xml.XmlSlurper().parse(stringsFile);
+            def node = xml.string.find { it.@name == 'curseforge_api_key' };
+            if(node != null) {
+                String xmlKey = node.text().trim();
+                if(!xmlKey.isEmpty() && xmlKey != "DUMMY") return xmlKey;
+            }
+        } catch (Exception ignored) {}
     }
     logger.warn('BUILD: You have no CurseForge key, the curseforge api will get disabled !');
     return "DUMMY";
