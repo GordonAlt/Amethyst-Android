@@ -26,6 +26,7 @@ import com.oracle.dalvik.*;
 import java.io.*;
 import java.util.*;
 import net.kdt.pojavlaunch.*;
+import net.kdt.pojavlaunch.PerfTuning;
 import net.kdt.pojavlaunch.extra.ExtraConstants;
 import net.kdt.pojavlaunch.extra.ExtraCore;
 import net.kdt.pojavlaunch.lifecycle.LifecycleAwareAlertDialog;
@@ -442,6 +443,9 @@ public class JREUtils {
         chdir(gameDirectory == null ? Tools.DIR_GAME_NEW : gameDirectory.getAbsolutePath());
         userArgs.add(0,"java"); //argv[0] is the program name according to C standard.
 
+        // Apply user-selected performance tuning (root-based). No-op without root or when disabled.
+        try { PerfTuning.applyAtLaunch(activity); } catch (Throwable t) { Log.w("PerfTuning", "applyAtLaunch failed", t); }
+
         // Redmi K50 Gaming Edition: raise the priority of this thread before the JVM starts.
         // The JVM and Minecraft threads are created after this point and inherit the nicer
         // value. Failure is ignored (some ROMs do not allow it).
@@ -466,6 +470,7 @@ public class JREUtils {
 
             LifecycleAwareAlertDialog.haltOnDialog(activity.getLifecycle(), activity, dialogCreator);
         }
+        try { PerfTuning.restoreSystemState(activity); } catch (Throwable t) { Log.w("PerfTuning", "restoreSystemState failed", t); }
         Tools.fullyExit();
     }
 

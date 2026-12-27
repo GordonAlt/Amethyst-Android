@@ -659,4 +659,22 @@
     <string name="customctrl_offhand_enabled">Off-hand slot shown</string>
     <string name="customctrl_offhand_disabled">Off-hand slot hidden</string>
 
+    <string name="preference_perf_title">Performance tuning</string>
+    <string name="preference_perf_description">Root-based tuning for heavy modpacks</string>
+    <string name="preference_perf_no_root">Root is not available. This section is disabled.</string>
+    <string name="preference_perf_master_title">Performance tuning</string>
+    <string name="preference_perf_master_desc">Apply root tweaks for this phone. Off by default.</string>
+    <string name="preference_perf_cpu_governor_title">CPU performance governor</string>
+    <string name="preference_perf_cpu_governor_desc">Set all CPU cores to the performance governor.</string>
+    <string name="preference_perf_cpu_cores_title">Keep CPU cores online</string>
+    <string name="preference_perf_cpu_cores_desc">Keep all CPU cores online.</string>
+    <string name="preference_perf_gpu_mode_title">GPU performance mode</string>
+    <string name="preference_perf_gpu_mode_desc">Set the Adreno GPU to performance mode and keep its clocks on.</string>
+    <string name="preference_perf_gpu_freq_lock_title">Lock GPU at max frequency</string>
+    <string name="preference_perf_gpu_freq_lock_desc">Lock the GPU minimum frequency to its maximum frequency.</string>
+    <string name="preference_perf_process_priority_title">High process priority</string>
+    <string name="preference_perf_process_priority_desc">Run the game process at high priority.</string>
+    <string name="preference_perf_restore_defaults">Restore defaults</string>
+    <string name="preference_perf_restore_defaults_desc">Turn off all tweaks and restore normal settings.</string>
+
 </resources>
