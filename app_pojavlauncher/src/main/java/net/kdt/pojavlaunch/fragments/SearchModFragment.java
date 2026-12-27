@@ -47,6 +47,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
     private ImageButton mFilterButton;
     private Button mModrinthButton;
     private Button mCurseForgeButton;
+    private Button mRefreshButton;
     private RecyclerView mRecyclerview;
     private ModItemAdapter mModItemAdapter;
     private ProgressBar mSearchProgressBar;
@@ -108,6 +109,7 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         mFilterButton = view.findViewById(R.id.search_mod_filter);
         mModrinthButton = view.findViewById(R.id.search_mod_source_modrinth);
         mCurseForgeButton = view.findViewById(R.id.search_mod_source_curseforge);
+        mRefreshButton = view.findViewById(R.id.search_mod_refresh);
 
         mDefaultTextColor = mStatusTextView.getTextColors();
 
@@ -131,6 +133,9 @@ public class SearchModFragment extends Fragment implements ModItemAdapter.Search
         });
         mFilterButton.setOnClickListener(v -> displayFilterDialog());
 
+        if (mRefreshButton != null) {
+            mRefreshButton.setOnClickListener(v -> searchMods(mSearchEditText.getText().toString()));
+        }
         updateSourceButtons();
         if (mModrinthButton != null) {
             mModrinthButton.setOnClickListener(v -> {

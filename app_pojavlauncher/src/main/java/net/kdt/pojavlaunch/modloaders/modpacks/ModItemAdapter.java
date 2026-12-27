@@ -11,6 +11,7 @@ import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.Spinner;
 import android.widget.TextView;
+import androidx.appcompat.app.AlertDialog;
 
 import androidx.annotation.NonNull;
 import androidx.constraintlayout.widget.ConstraintLayout;
@@ -187,10 +188,22 @@ public class ModItemAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
                     mExtendedSpinner = mExtendedLayout.findViewById(R.id.mod_extended_version_spinner);
                     mExtendedErrorTextView = mExtendedLayout.findViewById(R.id.mod_extended_error_textview);
 
-                    mExtendedButton.setOnClickListener(v1 -> mModpackApi.handleInstallation(
-                            mExtendedButton.getContext().getApplicationContext(),
-                            mModDetail,
-                            mExtendedSpinner.getSelectedItemPosition()));
+                    mExtendedButton.setOnClickListener(v1 -> {
+                        android.content.Context ctx = mExtendedButton.getContext();
+                        android.net.ConnectivityManager cm = (android.net.ConnectivityManager) ctx.getSystemService(android.content.Context.CONNECTIVITY_SERVICE);
+                        boolean metered = cm != null && cm.isActiveNetworkMetered();
+                        if (metered) {
+                            new AlertDialog.Builder(ctx)
+                                    .setTitle("Download on mobile data?")
+                                    .setMessage("This pack may be large. Continue on mobile data?")
+                                    .setPositiveButton("Download", (d, w) -> mModpackApi.handleInstallation(
+                                            ctx.getApplicationContext(), mModDetail, mExtendedSpinner.getSelectedItemPosition()))
+                                    .setNegativeButton("Cancel", null)
+                                    .show();
+                        } else {
+                            mModpackApi.handleInstallation(ctx.getApplicationContext(), mModDetail, mExtendedSpinner.getSelectedItemPosition());
+                        }
+                    });
                     mExtendedSpinner.setAdapter(mLoadingAdapter);
                 } else {
                     if(isExtended()) closeDetailedView();

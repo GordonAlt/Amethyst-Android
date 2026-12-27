@@ -87,6 +87,14 @@
                 android:layout_weight="1"
                 android:text="@string/mods_download_platform_curseforge"
                 android:textAllCaps="false" />
+
+            <Button
+                android:id="@+id/search_mod_refresh"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Refresh"
+                android:textAllCaps="false" />
         </LinearLayout>
 
         <ProgressBar
