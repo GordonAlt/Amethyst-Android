@@ -75,8 +75,7 @@ def getCFApiKey = {
             }
         } catch (Exception ignored) {}
     }
-    logger.warn('BUILD: You have no CurseForge key, the curseforge api will get disabled !');
-    return "DUMMY";
+    throw new IllegalStateException('BUILD: CurseForge API key is missing from CURSEFORGE_API_KEY, curseforge_key.txt, and strings.xml');
 }
 
 configurations {
